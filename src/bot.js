@@ -58,24 +58,28 @@ function startBot(db, tg, config) {
   const appUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://shadhin-auto-post-bot.onrender.com';
   const panelRows = () => [
     [{ text: '🚀 Open App', web_app: { url: appUrl } }],
-    [{ text: '📦 Fetch Products', callback_data: 'menu:fetch' }, { text: '💰 Deposit Posts', callback_data: 'menu:deposit' }],
-    [{ text: '📢 Channels', callback_data: 'menu:channels' }, { text: '➕ Add Channel', callback_data: 'menu:addchannel' }],
-    [{ text: '🕘 History', callback_data: 'menu:history' }, { text: '⏱ Post Rate', callback_data: 'menu:rate' }],
-    [{ text: '👀 Sample Post', callback_data: 'menu:sample' }, { text: '💰 Sample Deposit', callback_data: 'menu:sampledeposit' }],
-    [{ text: '❓ Help', callback_data: 'menu:help' }],
+    [{ text: '➕ Channel Add', callback_data: 'menu:addchannel' }, { text: '⏱ Auto Post', callback_data: 'menu:rate' }],
+    [{ text: '📦 Product Post', callback_data: 'menu:fetch' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit' }],
+    [{ text: '👀 Sample Dekho', callback_data: 'menu:sample' }, { text: '🕘 History', callback_data: 'menu:history' }],
   ];
   async function showAdminPanel(chatId) {
     const chans = db.channels(true);
     const drafts = db.listDrafts(50);
     const sent = drafts.reduce((n, d) => n + (d.sent_count || 0), 0);
+    let autoLine = '⏸ Auto: OFF';
+    try {
+      const { getAuto } = require('./auto');
+      const a = getAuto(db);
+      if (a.enabled) autoLine = `▶️ Auto: ON — ${a.count} post / ${a.periodHours} ghonta`;
+    } catch {}
     return reply(chatId, [
-      '🛠 Admin Panel — AI Tools BD Post Generator',
+      '🛠 Admin Panel',
       '',
-      `📢 Channels: ${chans.length}${chans.length ? ' — ' + chans.map((c) => c.title || c.id).join(', ') : ' (none yet)'}`,
-      `🗂 Drafts: ${drafts.length} · ✅ Posts sent: ${sent}`,
-      `⏱ Post gap: random ${config.delayMinSeconds ?? 30}s–${config.delayMaxSeconds ?? 300}s`,
+      chans.length ? `📢 Channel: ${chans.map((c) => c.title || c.id).join(', ')}` : '📢 Channel: nai — age Channel Add koro',
+      autoLine,
+      `✅ Mot post geche: ${sent}`,
       '',
-      'Button chaplei kaj hobe. Product list text ba .txt file pathaleo preview asbe.',
+      'Nicher button chaplei kaj hobe.',
     ].join('\n'), { reply_markup: { inline_keyboard: panelRows() } });
   }
   const backRow = [{ text: '⬅️ Admin Panel', callback_data: 'menu:home' }];
