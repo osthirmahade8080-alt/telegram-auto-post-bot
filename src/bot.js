@@ -376,11 +376,22 @@ function startBot(db, tg, config) {
     console.log('Telegram bot polling started.');
     for (;;) {
       try {
-        const updates = await tg.call('getUpdates', { offset, timeout: 30, allowed_updates: ['message', 'callback_query'] });
+        const updates = await tg.call('getUpdates', { offset, timeout: 30, allowed_updates: ['message', 'callback_query', 'my_chat_member'] });
         for (const u of updates) {
           offset = u.update_id + 1; db.setSetting('tg_offset', offset);
           try {
-            if (u.callback_query) {
+            if (u.my_chat_member) {
+              const m = u.my_chat_member;
+              if (['channel','supergroup'].includes(m.chat.type)) {
+                if (m.new_chat_member.status === 'administrator') {
+                  db.addChannel(m.chat.id, m.chat.title || m.chat.username || '');
+                  console.log('Channel auto-added:', m.chat.title, m.chat.id);
+                  for (const adminId of config.adminIds || []) await reply(adminId, `✅ Channel auto add hoise: ${m.chat.title || m.chat.id}\nEkhon auto post ei channel-e jabe.`).catch(()=>{});
+                } else if (['left','kicked'].includes(m.new_chat_member.status)) {
+                  db.removeChannel?.(m.chat.id);
+                }
+              }
+            } else if (u.callback_query) {
               if (isAdmin(u.callback_query.from.id)) await handleCallback(u.callback_query);
               else await tg.call('answerCallbackQuery', { callback_query_id: u.callback_query.id, text: 'Admin only.' }).catch(() => {});
             } else if (u.message) {
