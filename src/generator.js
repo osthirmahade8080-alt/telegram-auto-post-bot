@@ -89,7 +89,7 @@ function formatPost({ product, price, buyer, userId, method }, { buyUrl = 'https
     `💳 Method: ${method || randomMethod()}`,
     '⚡🚀 Instant Delivery 24/7 🔥',
     `🛒 Buy: ${buyUrl}`,
-    'ℹ️ Demo',
+    
   ].join('\n');
 }
 const DEPOSIT_AMOUNTS = [1, 1.5, 2, 3, 5, 7, 10, 15, 20];
@@ -107,7 +107,7 @@ function formatDepositPost({ amount, buyer, userId, method }, { buyUrl = 'https:
     `💳 Method: Binance Pay`,
     '⚡🚀 Instant Delivery 24/7 🔥',
     `🛒 Buy: ${buyUrl}`,
-    'ℹ️ Demo',
+    
   ].join('\n');
 }
 // Real product promo post (no buyer): used by the auto scheduler.
@@ -129,7 +129,7 @@ function formatApiPost({ product }, config = {}) {
     '⚡🚀 𝐃𝐞𝐥𝐢𝐯𝐞𝐫𝐞𝐝 𝐈𝐧𝐬𝐭𝐚𝐧𝐭𝐥𝐲 🔥💎',
     '━━━━━━━━━━━━━━━',
     `🛒 𝐁𝐮𝐲: ${buyUrl}`,
-    'ℹ️ Demo',
+    
   ].join('\n');
 }
 module.exports = { formatApiPost, generateIdentities, formatPost, formatDepositPost, formatPromoPost, randomDepositAmount, randomMethod, maskUserId };
