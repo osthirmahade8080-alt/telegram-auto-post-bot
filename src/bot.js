@@ -80,6 +80,7 @@ function startBot(db, tg, config) {
       chans.length ? `📢 Channel: ${chans.map((c) => c.title || c.id).join(', ')}` : '📢 Channel: nai — age Channel Add koro',
       autoLine,
       `✅ Mot post geche: ${sent}`,
+      `🕘 Bangladesh time: ${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' })}`,
       '',
       'Nicher button chaplei kaj hobe.',
     ].join('\n'), { reply_markup: { inline_keyboard: panelRows(autoOn) } });
