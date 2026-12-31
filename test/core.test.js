@@ -109,7 +109,14 @@ test('deposit posts: random amount, masked identity, mixed into fetch draft', ()
     products, 'test', { includeDeposits: true });
   assert.strictEqual(draft.posts.length, 12); // 9 purchases + 3 deposits
   assert.strictEqual(draft.posts.filter((p) => p.product === 'Deposit').length, 3);
-  assert.strictEqual(new Set(draft.posts.map((p) => p.user_id)).size, 12);
+  // Same name deposits first, then buys: deposit IDs are buyer IDs, earlier in order.
+  const buys = draft.posts.filter((p) => p.product !== 'Deposit');
+  for (const dep of draft.posts.filter((p) => p.product === 'Deposit')) {
+    const buy = buys.find((p) => p.user_id === dep.user_id);
+    assert.ok(buy, 'deposit name also buys');
+    assert.strictEqual(buy.buyer, dep.buyer);
+    assert.ok(dep.idx < buy.idx, 'deposit before buy');
+  }
 });
 
 test('auto promo post and random gap follow selected rate', () => {

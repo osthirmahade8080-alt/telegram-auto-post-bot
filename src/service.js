@@ -13,23 +13,34 @@ function createDraftFromProducts(db, config, products, source, { includeDeposits
     [products[i], products[j]] = [products[j], products[i]];
   }
   const deposits = depositCount ?? (includeDeposits ? Math.round(products.length * (config.depositRatio ?? 0.33)) : 0);
-  const identities = generateIdentities(products.length + deposits, db.usedUserIds());
+  // Same name flows through: a deposit identity is one of the buyers, so the
+  // name that deposits is the same name that later buys.
+  const paired = products.length ? Math.min(deposits, products.length) : 0;
+  const identities = generateIdentities(products.length + (deposits - paired), db.usedUserIds());
   const items = products.map((p, i) => ({
     product: p.name, price: p.price, image: p.image || null, ...identities[i],
     text: formatPost({ product: p.name, price: p.price, ...identities[i] }, config),
   }));
+  const pairs = []; // [depositItem, purchaseItem] with the same identity
   for (let d = 0; d < deposits; d++) {
-    const identity = identities[products.length + d];
+    const identity = d < paired ? identities[d] : identities[products.length + (d - paired)];
     const amount = randomDepositAmount();
-    items.push({
+    const dep = {
       product: 'Deposit', price: amount, image: config.depositImageUrl || null, ...identity,
       text: formatDepositPost({ amount, ...identity }, config),
-    });
+    };
+    items.push(dep);
+    if (d < paired) pairs.push([dep, items[d]]);
   }
-  // Shuffle purchases + deposits together: random order, random positions.
+  // Shuffle purchases + deposits together: random order, random positions —
+  // but a deposit always lands before the same name's purchase.
   for (let i = items.length - 1; i > 0; i--) {
     const j = crypto.randomInt(i + 1);
     [items[i], items[j]] = [items[j], items[i]];
+  }
+  for (const [dep, buy] of pairs) {
+    const di = items.indexOf(dep), bi = items.indexOf(buy);
+    if (di > bi) { items[di] = buy; items[bi] = dep; }
   }
   return { draft: db.createDraft(source, items), skipped: [] };
 }

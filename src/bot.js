@@ -246,7 +246,13 @@ function startBot(db, tg, config) {
           const { generateIdentities, formatPost } = require('./generator');
           const products = (await fetchProducts(config)).filter((p) => p.image);
           const p = products[Math.floor(Math.random() * products.length)];
-          const [identity] = generateIdentities(1, db.usedUserIds());
+          // Same name that deposited buys next: reuse the sample deposit identity once.
+          const savedBuyer = db.getSetting('sample_buyer');
+          const savedId = db.getSetting('sample_user_id');
+          const [identity] = savedBuyer && savedId
+            ? [{ buyer: savedBuyer, userId: savedId }]
+            : generateIdentities(1, db.usedUserIds());
+          db.setSetting('sample_buyer', ''); db.setSetting('sample_user_id', '');
           const text = formatPost({ product: p.name, price: p.price, ...identity }, config);
           const buttons = { reply_markup: { inline_keyboard: [[
             { text: '🚀 Open in App', url: config.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp', style: 'success' },
@@ -261,6 +267,8 @@ function startBot(db, tg, config) {
         try {
           const { generateIdentities, formatDepositPost, randomDepositAmount } = require('./generator');
           const [identity] = generateIdentities(1, db.usedUserIds());
+          db.setSetting('sample_buyer', identity.buyer);
+          db.setSetting('sample_user_id', identity.userId);
           const text = formatDepositPost({ amount: randomDepositAmount(), ...identity }, config);
           const buttons = { reply_markup: { inline_keyboard: [[
             { text: '🚀 Open in App', url: config.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp', style: 'success' },
