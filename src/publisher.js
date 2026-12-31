@@ -45,23 +45,26 @@ async function publishDraft(db, tg, draftId, opts = {}) {
       for (const ch of channels) {
         if (db.delivery(post.id, ch.id)?.status === 'sent') { skipped++; continue; }
         try {
-          const buttons = { reply_markup: { inline_keyboard: [[
-            { text: '🚀 Open in App', url: opts.config?.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp' },
-            { text: '🛒 Buy in Bot', url: opts.config?.buyUrl || 'https://t.me/AIToolsBDStoreBot' },
-          ]] } };
-          const send = () => (post.image_url && tg.sendPhoto)
+          // Same buttons as the store channel posts: green Open in App, blue Buy in Bot.
+          const mkButtons = (styled) => ({ reply_markup: { inline_keyboard: [[
+            { text: '🚀 Open in App', url: opts.config?.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp', ...(styled ? { style: 'success' } : {}) },
+            { text: '🛒 Buy in Bot', url: opts.config?.buyUrl || 'https://t.me/AIToolsBDStoreBot', ...(styled ? { style: 'primary' } : {}) },
+          ]] } });
+          const send = (buttons, asText = false) => (post.image_url && tg.sendPhoto && !asText)
             ? tg.sendPhoto(ch.id, post.image_url, post.text, buttons)
             : tg.sendMessage(ch.id, post.text, buttons);
           let msg;
           try {
-            msg = await send();
+            msg = await send(mkButtons(true));
           } catch (e) {
             if (e.code === 429 && e.retryAfter) { // rate limited: wait once, retry once
               await sleepFn(Math.min(e.retryAfter, 60) * 1000);
-              msg = await send();
-            } else if (post.image_url) {
-              msg = await tg.sendMessage(ch.id, post.text, buttons); // photo failed: text fallback
-            } else throw e;
+              msg = await send(mkButtons(true));
+            } else {
+              // Older Bot API may reject button style; photo may fail too. Retry plain, then text.
+              try { msg = await send(mkButtons(false)); }
+              catch { msg = await send(mkButtons(false), true); }
+            }
           }
           db.recordDelivery(post.id, ch.id, 'sent', msg.message_id, null);
           sent++;
