@@ -35,7 +35,6 @@ function formatPost({ product, price, buyer, userId }, { buyUrl = 'https://t.me/
     '💳 Method: Binance Pay',
     '⚡ Instant Delivery 24/7',
     `🛒 Buy: ${buyUrl}`,
-    'ℹ️ Sample demo — fictional buyer, not a real transaction.',
   ].join('\n');
 }
 const DEPOSIT_AMOUNTS = [1, 2, 3, 5, 5, 10, 10, 15, 20, 25, 30, 50, 100];
@@ -53,14 +52,13 @@ function formatDepositPost({ amount, buyer, userId }, { buyUrl = 'https://t.me/A
     '💳 Method: Binance Pay',
     '⚡ Instant Delivery 24/7',
     `🛒 Buy: ${buyUrl}`,
-    'ℹ️ Sample demo — fictional user, not a real transaction.',
   ].join('\n');
 }
 // Real product promo post (no buyer): used by the auto scheduler.
 function formatPromoPost({ name, price, stock, discountLabel }, { buyUrl = 'https://t.me/AIToolsBDStoreBot' } = {}) {
   const lines = [
     `🔥 ${name}`,
-    `💰 Price: ${price} USDT${discountLabel ? ` (${discountLabel})` : ''}`,
+    `💰 Price: \( {price} USDT \){discountLabel ? ` (${discountLabel})` : ''}`,
   ];
   if (typeof stock === 'number' && stock > 0) lines.push(`📦 Stock: ${stock} available`);
   lines.push('⚡ Instant Delivery 24/7', `🛒 Buy: ${buyUrl}`);
