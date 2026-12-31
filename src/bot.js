@@ -24,7 +24,14 @@ const HELP = [
 
 function startBot(db, tg, config) {
   const isAdmin = (id) => config.adminIds.has(String(id));
-  const reply = (chatId, text, extra) => tg.sendMessage(chatId, text, extra).catch((e) => console.error('reply failed:', e.message));
+  const lastMsg = new Map();
+  const reply = async (chatId, text, extra) => {
+    const prev = lastMsg.get(chatId);
+    if (prev) { try { await tg.call('deleteMessage', { chat_id: chatId, message_id: prev }); } catch {} }
+    const m = await tg.sendMessage(chatId, text, extra).catch((e) => console.error('reply failed:', e.message));
+    if (m && m.message_id) lastMsg.set(chatId, m.message_id);
+    return m;
+  };
 
 
   // Publish buttons: random gap by default, or a fixed gap.
