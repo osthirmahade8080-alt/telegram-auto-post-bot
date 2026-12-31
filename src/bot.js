@@ -94,10 +94,10 @@ function startBot(db, tg, config) {
     ].join('\n'), { reply_markup: { inline_keyboard: panelRows(autoOn) } });
     await reply(chatId, '👇 Nicher menu button:', { reply_markup: {
       keyboard: [
-        [{ text: '➕ Channel Add' }, { text: '⏱ Auto Post' }],
-        [{ text: '🛍 Purchase Post' }, { text: '💰 Deposit Post' }],
+        [{ text: '➕ Channel Add', style: 'primary' }, { text: '⏱ Auto Post', style: 'success' }],
+        [{ text: '🛍 Purchase Post', style: 'danger' }, { text: '💰 Deposit Post', style: 'success' }],
         [{ text: '👀 Sample Dekho', style: 'primary' }, { text: '🕘 History', style: 'danger' }],
-        [{ text: '🔀 Mix Post' }, { text: '🎉 API Purchase' }],
+        [{ text: '🔀 Mix Post', style: 'primary' }, { text: '🎉 API Purchase', style: 'danger' }],
         [{ text: autoOn ? '⏸ Auto STOP' : '▶️ Auto ON', style: autoOn ? 'danger' : 'success' }],
       ], resize_keyboard: true, is_persistent: true } });
   }
