@@ -73,7 +73,7 @@ function startBot(db, tg, config) {
       const a = getAuto(db);
       if (a.enabled) { autoOn = true; autoLine = `▶️ Auto: ON (${a.type}) — ${a.count} post / ${a.periodHours} ghonta`; }
     } catch {}
-    return reply(chatId, [
+    await reply(chatId, [
       '🛠 Admin Panel',
       '',
       chans.length ? `📢 Channel: ${chans.map((c) => c.title || c.id).join(', ')}` : '📢 Channel: nai — age Channel Add koro',
