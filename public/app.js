@@ -29,6 +29,7 @@ async function refresh() {
   document.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
     await api(`/api/channels/${encodeURIComponent(b.dataset.del)}`, { method: 'DELETE' }); refresh();
   });
+  $('postsSent').textContent = s.postsSent ?? 0;
   if (s.auto) {
     $('autoPeriod').value = String(s.auto.periodHours);
     $('autoCount').value = s.auto.count;

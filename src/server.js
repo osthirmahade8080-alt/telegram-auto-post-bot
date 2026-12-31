@@ -77,7 +77,7 @@ function startServer(db, tg, config) {
       if (!validSession(req.headers.cookie)) return send(res, 401, { error: 'Login required.' });
 
       if (url.pathname === '/api/state') {
-        return send(res, 200, { channels: db.channels(), drafts: db.listDrafts(30), botConfigured: Boolean(tg), auto: getAuto(db) });
+        return send(res, 200, { channels: db.channels(), drafts: db.listDrafts(30), botConfigured: Boolean(tg), auto: getAuto(db), postsSent: db.sentCount() });
       }
       if (url.pathname === '/api/auto' && req.method === 'POST') {
         const { enabled, count, periodHours } = await readBody(req);

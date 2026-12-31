@@ -64,6 +64,9 @@ class Db {
       'SELECT d.* FROM deliveries d JOIN posts p ON p.id=d.post_id WHERE p.draft_id=?').all(id);
     return draft;
   }
+  sentCount() {
+    return this.db.prepare("SELECT COUNT(*) AS n FROM deliveries WHERE status='sent'").get().n;
+  }
   listDrafts(limit = 30) {
     return this.db.prepare(`SELECT d.*,
       (SELECT COUNT(*) FROM posts p WHERE p.draft_id=d.id) AS post_count,
