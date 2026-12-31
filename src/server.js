@@ -48,6 +48,31 @@ function startServer(db, tg, config) {
         res.setHeader('set-cookie', `session=${encodeURIComponent(makeSession())}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${7 * 86400}`);
         return send(res, 200, { ok: true });
       }
+      if (url.pathname === '/api/telegram-login' && req.method === 'POST') {
+        // Mini App auto-login: verify Telegram initData signature with the bot token.
+        if (!config.token) return send(res, 503, { error: 'Bot token is not set on the server.' });
+        const { initData } = await readBody(req);
+        if (!initData || typeof initData !== 'string') return send(res, 400, { error: 'No Telegram data.' });
+        const params = new URLSearchParams(initData);
+        const hash = params.get('hash'); params.delete('hash');
+        const dataCheck = [...params.entries()].sort(([a], [b]) => a.localeCompare(b))
+          .map(([k, v]) => `${k}=${v}`).join('\n');
+        const secretKey = crypto.createHmac('sha256', 'WebAppData').update(config.token).digest();
+        const expected = crypto.createHmac('sha256', secretKey).update(dataCheck).digest('hex');
+        const okHash = hash && hash.length === expected.length &&
+          crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(expected));
+        const authDate = Number(params.get('auth_date') || 0);
+        if (!okHash || Math.abs(Date.now() / 1000 - authDate) > 86400) {
+          return send(res, 401, { error: 'Telegram verification failed.' });
+        }
+        let user = null;
+        try { user = JSON.parse(params.get('user') || 'null'); } catch { /* ignore */ }
+        if (!user || !config.adminIds.has(String(user.id))) {
+          return send(res, 403, { error: 'Admin only.' });
+        }
+        res.setHeader('set-cookie', `session=${encodeURIComponent(makeSession())}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${7 * 86400}`);
+        return send(res, 200, { ok: true, admin: user.first_name || user.id });
+      }
       if (!validSession(req.headers.cookie)) return send(res, 401, { error: 'Login required.' });
 
       if (url.pathname === '/api/state') {

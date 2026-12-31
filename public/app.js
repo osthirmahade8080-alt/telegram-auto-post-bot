@@ -1,5 +1,19 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
+// Telegram Mini App: expand full screen, auto-login as admin (no password).
+const tgApp = window.Telegram?.WebApp;
+if (tgApp) { tgApp.ready(); tgApp.expand(); }
+async function enterApp() { $('login').hidden = true; $('app').hidden = false; await refresh(); }
+(async () => {
+  try {
+    if (tgApp?.initData) {
+      await api('/api/telegram-login', { method: 'POST', body: JSON.stringify({ initData: tgApp.initData }) });
+      await enterApp(); return;
+    }
+    await api('/api/state'); // existing session?
+    await enterApp();
+  } catch { /* stay on password login */ }
+})();
 let draft = null;
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { 'content-type': 'application/json' }, ...opts });

@@ -55,12 +55,13 @@ function startBot(db, tg, config) {
   }
 
   // In-bot Admin Panel: /start, /admin, /panel or /menu opens these buttons.
+  const appUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://shadhin-auto-post-bot.onrender.com';
   const panelRows = () => [
+    [{ text: '🚀 Open App', web_app: { url: appUrl } }],
     [{ text: '📦 Fetch Products', callback_data: 'menu:fetch' }, { text: '💰 Deposit Posts', callback_data: 'menu:deposit' }],
     [{ text: '📢 Channels', callback_data: 'menu:channels' }, { text: '➕ Add Channel', callback_data: 'menu:addchannel' }],
     [{ text: '🕘 History', callback_data: 'menu:history' }, { text: '⏱ Post Rate', callback_data: 'menu:rate' }],
-    [{ text: '🌐 Web Panel', url: process.env.PUBLIC_URL || 'https://shadhin-auto-post-bot.onrender.com' },
-     { text: '❓ Help', callback_data: 'menu:help' }],
+    [{ text: '❓ Help', callback_data: 'menu:help' }],
   ];
   async function showAdminPanel(chatId) {
     const chans = db.channels(true);
@@ -244,6 +245,12 @@ function startBot(db, tg, config) {
       return;
     }
   }
+
+  // Mini App menu button next to the message box, like other bots: "Open App".
+  tg.call('setChatMenuButton', {
+    menu_button: { type: 'web_app', text: 'Open App', web_app: { url: appUrl } },
+  }).then(() => console.log('Menu button set: Open App ->', appUrl))
+    .catch((e) => console.error('setChatMenuButton failed:', e.message));
 
   let offset = Number(db.getSetting('tg_offset') || 0);
   (async () => {
