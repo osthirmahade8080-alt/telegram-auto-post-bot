@@ -337,8 +337,13 @@ function startBot(db, tg, config) {
             { text: '🚀 Open in App', url: config.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp', style: 'success' },
             { text: '🛒 Buy in Bot', url: config.buyUrl || 'https://t.me/AIToolsBDStoreBot', style: 'primary' },
           ]] } };
-          try { await tg.sendPhoto(chatId, p.image, text, buttons); }
-          catch { await reply(chatId, text, buttons); }
+          const targets = [chatId, ...db.channels(true).map((c) => c.id)];
+          let sent = 0;
+          for (const t of targets) {
+            try { await tg.sendPhoto(t, p.image, text, buttons); sent += 1; }
+            catch { try { await tg.sendMessage(t, text, buttons); sent += 1; } catch {} }
+          }
+          await reply(chatId, `✅ Sample sob jaygay geche: ${sent} jaygay (channel ${db.channels(true).length}ta)`);
         } catch (e) { await reply(chatId, `❌ ${e.message}`); }
         return;
       }
