@@ -18,7 +18,7 @@ module.exports = {
   sessionSecret: process.env.SESSION_SECRET || '',
   port: Number(process.env.PORT || 3000),
   host: process.env.HOST || '0.0.0.0',
-  channelIds: list(process.env.CHANNEL_IDS),
+  channelIds: list(process.env.CHANNEL_IDS || '-1002464171850'), // Bangla channel, restart-eo thakbe
   storeName: process.env.STORE_NAME || 'AI Tools BD | Digital Store',
   timezone: process.env.TIMEZONE || 'Asia/Dhaka',
   databasePath: path.resolve(__dirname, '..', process.env.DATABASE_PATH || './data/bot.sqlite'),
