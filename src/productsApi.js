@@ -20,7 +20,11 @@ function extractProducts(data) {
     if (image && image.startsWith('/')) {
       try { image = new URL(image, 'https://aitoolsbddigitalstore.vercel.app').href; } catch { image = null; }
     }
-    out.push({ name: String(name).trim(), price: String(price).trim(), image });
+    out.push({
+      name: String(name).trim(), price: String(price).trim(), image,
+      stock: typeof item.stock === 'number' ? item.stock : null,
+      discountLabel: item.discount_label || '',
+    });
   }
   return out;
 }

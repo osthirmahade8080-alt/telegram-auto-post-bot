@@ -29,6 +29,13 @@ async function refresh() {
   document.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
     await api(`/api/channels/${encodeURIComponent(b.dataset.del)}`, { method: 'DELETE' }); refresh();
   });
+  if (s.auto) {
+    $('autoPeriod').value = String(s.auto.periodHours);
+    $('autoCount').value = s.auto.count;
+    $('autoStatus').textContent = s.auto.enabled
+      ? `✅ Auto ON: ${s.auto.count} post / ${s.auto.periodHours} ghonta · mot geche ${s.auto.sentTotal} · porer post ${s.auto.nextAt ? new Date(s.auto.nextAt).toLocaleString() : '—'}`
+      : `⏸ Auto OFF · mot geche ${s.auto.sentTotal}`;
+  }
   $('history').innerHTML = s.drafts.length
     ? s.drafts.map((d) => `<li>${d.created_at} — ${d.post_count} post(s), <b>${d.status}</b>, sent ${d.sent_count}, failed ${d.failed_count}</li>`).join('')
     : '<li>No history yet.</li>';
@@ -108,3 +115,17 @@ $('fetchApi').onclick = async () => {
     refresh();
   } catch (e) { $('genMsg').textContent = `❌ ${e.message}`; }
 };
+
+async function saveAuto(enabled) {
+  try {
+    const r = await api('/api/auto', { method: 'POST', body: JSON.stringify({
+      enabled, count: Number($('autoCount').value), periodHours: Number($('autoPeriod').value),
+    }) });
+    $('autoStatus').textContent = r.auto.enabled
+      ? `✅ Auto ON: ${r.auto.count} post / ${r.auto.periodHours} ghonta · porer post ${new Date(r.auto.nextAt).toLocaleString()}`
+      : '⏸ Auto OFF kore deya hoiche.';
+    refresh();
+  } catch (e) { $('autoStatus').textContent = `❌ ${e.message}`; }
+}
+$('autoStart').onclick = () => saveAuto(true);
+$('autoStop').onclick = () => saveAuto(false);

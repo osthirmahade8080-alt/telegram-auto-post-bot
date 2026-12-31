@@ -56,4 +56,14 @@ function formatDepositPost({ amount, buyer, userId }, { buyUrl = 'https://t.me/A
     'ℹ️ Sample demo — fictional user, not a real transaction.',
   ].join('\n');
 }
-module.exports = { generateIdentities, formatPost, formatDepositPost, randomDepositAmount, maskUserId };
+// Real product promo post (no buyer): used by the auto scheduler.
+function formatPromoPost({ name, price, stock, discountLabel }, { buyUrl = 'https://t.me/AIToolsBDStoreBot' } = {}) {
+  const lines = [
+    `🔥 ${name}`,
+    `💰 Price: ${price} USDT${discountLabel ? ` (${discountLabel})` : ''}`,
+  ];
+  if (typeof stock === 'number' && stock > 0) lines.push(`📦 Stock: ${stock} available`);
+  lines.push('⚡ Instant Delivery 24/7', `🛒 Buy: ${buyUrl}`);
+  return lines.join('\n');
+}
+module.exports = { generateIdentities, formatPost, formatDepositPost, formatPromoPost, randomDepositAmount, maskUserId };

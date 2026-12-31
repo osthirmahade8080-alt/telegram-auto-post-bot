@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { createDraftFromText, createDraftFromProducts } = require('./service');
 const { fetchProducts } = require('./productsApi');
 const { publishDraft } = require('./publisher');
+const { getAuto, setAuto } = require('./auto');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
@@ -76,7 +77,12 @@ function startServer(db, tg, config) {
       if (!validSession(req.headers.cookie)) return send(res, 401, { error: 'Login required.' });
 
       if (url.pathname === '/api/state') {
-        return send(res, 200, { channels: db.channels(), drafts: db.listDrafts(30), botConfigured: Boolean(tg) });
+        return send(res, 200, { channels: db.channels(), drafts: db.listDrafts(30), botConfigured: Boolean(tg), auto: getAuto(db) });
+      }
+      if (url.pathname === '/api/auto' && req.method === 'POST') {
+        const { enabled, count, periodHours } = await readBody(req);
+        const auto = setAuto(db, { enabled: Boolean(enabled), count, periodHours });
+        return send(res, 200, { auto });
       }
       if (url.pathname === '/api/fetch' && req.method === 'POST') {
         const products = await fetchProducts(config);

@@ -92,7 +92,7 @@ test('extracts products from store API shapes, skips out-of-stock', () => {
       { title: 'Canva Pro 1Y', usdt_price: '2.50', stock: 0 },
       { product_name: 'ChatGPT Plus 1M', price: '3.50', in_stock: true },
     ] }),
-    [{ name: 'CapCut Pro 1M', price: '1.77', image: null }, { name: 'ChatGPT Plus 1M', price: '3.50', image: null }]);
+    [{ name: 'CapCut Pro 1M', price: '1.77', image: null, stock: null, discountLabel: '' }, { name: 'ChatGPT Plus 1M', price: '3.50', image: null, stock: null, discountLabel: '' }]);
 });
 
 test('deposit posts: random amount, masked identity, mixed into fetch draft', () => {
@@ -110,4 +110,21 @@ test('deposit posts: random amount, masked identity, mixed into fetch draft', ()
   assert.strictEqual(draft.posts.length, 12); // 9 purchases + 3 deposits
   assert.strictEqual(draft.posts.filter((p) => p.product === 'Deposit').length, 3);
   assert.strictEqual(new Set(draft.posts.map((p) => p.user_id)).size, 12);
+});
+
+test('auto promo post and random gap follow selected rate', () => {
+  const { formatPromoPost } = require('../src/generator');
+  const { randomGapMs, getAuto, setAuto } = require('../src/auto');
+  const text = formatPromoPost({ name: 'CapCut Pro 1M', price: '1.77', stock: 9, discountLabel: '-11% OFF' }, config);
+  assert.match(text, /CapCut Pro 1M/);
+  assert.match(text, /Price: 1\.77 USDT \(-11% OFF\)/);
+  assert.match(text, /Stock: 9 available/);
+  // 48 posts / 24h = 30 min average; random gap is 0.5x–1.5x of that.
+  assert.strictEqual(randomGapMs(48, 24, () => 0), 15 * 60 * 1000);
+  assert.strictEqual(randomGapMs(48, 24, () => 1), 45 * 60 * 1000);
+  const db = new Db(':memory:');
+  const a = setAuto(db, { enabled: true, count: 90, periodHours: 72 });
+  assert.strictEqual(a.enabled, true);
+  assert.strictEqual(getAuto(db).count, 90);
+  assert.ok(a.nextAt > Date.now());
 });

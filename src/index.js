@@ -4,6 +4,7 @@ const { Db } = require('./db');
 const { Telegram } = require('./telegram');
 const { startBot } = require('./bot');
 const { startServer } = require('./server');
+const { startAutoScheduler } = require('./auto');
 
 const db = new Db(config.databasePath);
 for (const id of config.channelIds) db.addChannel(id);
@@ -12,6 +13,7 @@ if (!tg) console.warn('⚠️ TELEGRAM_BOT_TOKEN not set — web panel only, pub
 else if (!config.adminIds.size) console.warn('⚠️ ADMIN_IDS not set — bot will refuse everyone.');
 else startBot(db, tg, config);
 startServer(db, tg, config);
+startAutoScheduler(db, tg, config);
 
 // Free hosts (Render) sleep after ~15 min without HTTP traffic.
 // Ping our own public /health every 10 min to stay awake 24/7.

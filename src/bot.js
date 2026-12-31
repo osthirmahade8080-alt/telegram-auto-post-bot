@@ -61,7 +61,8 @@ function startBot(db, tg, config) {
     [{ text: '📦 Fetch Products', callback_data: 'menu:fetch' }, { text: '💰 Deposit Posts', callback_data: 'menu:deposit' }],
     [{ text: '📢 Channels', callback_data: 'menu:channels' }, { text: '➕ Add Channel', callback_data: 'menu:addchannel' }],
     [{ text: '🕘 History', callback_data: 'menu:history' }, { text: '⏱ Post Rate', callback_data: 'menu:rate' }],
-    [{ text: '👀 Sample Post', callback_data: 'menu:sample' }, { text: '❓ Help', callback_data: 'menu:help' }],
+    [{ text: '👀 Sample Post', callback_data: 'menu:sample' }, { text: '💰 Sample Deposit', callback_data: 'menu:sampledeposit' }],
+    [{ text: '❓ Help', callback_data: 'menu:help' }],
   ];
   async function showAdminPanel(chatId) {
     const chans = db.channels(true);
@@ -176,6 +177,20 @@ function startBot(db, tg, config) {
     const chatId = cb.message.chat.id;
     const [action, id, mode] = (cb.data || '').split(':');
     const ack = (text) => tg.call('answerCallbackQuery', { callback_query_id: cb.id, text }).catch(() => {});
+    if (action === 'rate') {
+      const { setAuto } = require('./auto');
+      await ack();
+      if (id === 'off') {
+        const { getAuto } = require('./auto');
+        const cur = getAuto(db);
+        setAuto(db, { enabled: false, count: cur.count, periodHours: cur.periodHours });
+        return reply(chatId, '⏸ Auto post OFF kore dilam.', { reply_markup: { inline_keyboard: [backRow] } });
+      }
+      const a = setAuto(db, { enabled: true, count: Number(id), periodHours: Number(mode) });
+      const next = new Date(a.nextAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' });
+      return reply(chatId, `✅ Auto ON: ${a.count} post / ${a.periodHours} ghonta.\nRandom stock product, random time-e channel-e jabe.\nPorer post: ${next} (BD time)${db.channels(true).length ? '' : '\n⚠️ Channel add nai — age channel add koro, naile post jabe na.'}`,
+        { reply_markup: { inline_keyboard: [backRow] } });
+    }
     if (action === 'menu') {
       await ack();
       if (id === 'home') return showAdminPanel(chatId);
@@ -196,12 +211,25 @@ function startBot(db, tg, config) {
           : 'No history yet.', { reply_markup: { inline_keyboard: [backRow] } });
       }
       if (id === 'rate') {
+        const { getAuto } = require('./auto');
+        const a = getAuto(db);
+        const next = a.enabled && a.nextAt ? new Date(a.nextAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }) : '—';
         return reply(chatId, [
-          '⏱ Post Rate',
-          `Ekhon: random ${config.delayMinSeconds ?? 30}s–${config.delayMaxSeconds ?? 300}s por por post jay.`,
-          'Publish-er somoy 30s / 1 min / 5 min fixed gap-o beche neya jay.',
-          '24 ghonta / 3 din / 10 dine mot koyta post random time-e jabe — oi setting pore bosano hobe.',
-        ].join('\n'), { reply_markup: { inline_keyboard: [backRow] } });
+          '⏱ Auto Post Rate',
+          a.enabled
+            ? `✅ Auto ON: ${a.count} post / ${a.periodHours} ghonta, random product (stock-e ache), random time-e.`
+            : '⏸ Auto OFF ache.',
+          `Mot auto post geche: ${a.sentTotal} · Porer post: ${next} (BD time)`,
+          '',
+          'Niche theke select koro, oi onujayi auto jabe. Nijer moto number bosate Open App > Auto Post.',
+          'Channel add na thakle post jabe na, setting save thakbe.',
+        ].join('\n'), { reply_markup: { inline_keyboard: [
+          [{ text: '24 ghontay 24', callback_data: 'rate:24:24' }, { text: '24 ghontay 48', callback_data: 'rate:48:24' }, { text: '24 ghontay 96', callback_data: 'rate:96:24' }],
+          [{ text: '3 dine 90', callback_data: 'rate:90:72' }, { text: '3 dine 150', callback_data: 'rate:150:72' }, { text: '10 dine 300', callback_data: 'rate:300:240' }],
+          [{ text: '1 ghontay 6', callback_data: 'rate:6:1' }, { text: '1 ghontay 30', callback_data: 'rate:30:1' }, { text: '1 ghontay 60', callback_data: 'rate:60:1' }],
+          [{ text: '⏸ Auto Off', callback_data: 'rate:off' }],
+          backRow,
+        ] } });
       }
       if (id === 'fetch') {
         try {
@@ -225,6 +253,20 @@ function startBot(db, tg, config) {
             { text: '🛒 Buy in Bot', url: config.buyUrl || 'https://t.me/AIToolsBDStoreBot', style: 'primary' },
           ]] } };
           try { await tg.sendPhoto(chatId, p.image, text, buttons); }
+          catch { await reply(chatId, text, buttons); }
+        } catch (e) { await reply(chatId, `❌ ${e.message}`); }
+        return;
+      }
+      if (id === 'sampledeposit') {
+        try {
+          const { generateIdentities, formatDepositPost, randomDepositAmount } = require('./generator');
+          const [identity] = generateIdentities(1, db.usedUserIds());
+          const text = formatDepositPost({ amount: randomDepositAmount(), ...identity }, config);
+          const buttons = { reply_markup: { inline_keyboard: [[
+            { text: '🚀 Open in App', url: config.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp', style: 'success' },
+            { text: '🛒 Buy in Bot', url: config.buyUrl || 'https://t.me/AIToolsBDStoreBot', style: 'primary' },
+          ]] } };
+          try { await tg.sendPhoto(chatId, config.depositImageUrl, text, buttons); }
           catch { await reply(chatId, text, buttons); }
         } catch (e) { await reply(chatId, `❌ ${e.message}`); }
         return;

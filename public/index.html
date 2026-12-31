@@ -43,6 +43,25 @@
     </section>
 
     <section class="card">
+      <h2>⏱ Auto Post</h2>
+      <p class="hint">Random stock product, random time-e channel-e auto jabe. Day/time/count select kore save koro.</p>
+      <label>Period</label>
+      <select id="autoPeriod">
+        <option value="1">1 ghonta</option>
+        <option value="24" selected>24 ghonta (1 din)</option>
+        <option value="72">3 din</option>
+        <option value="240">10 din</option>
+      </select>
+      <label>Mot koyta post</label>
+      <input id="autoCount" type="number" min="1" max="1000" value="48">
+      <div class="row">
+        <button id="autoStart" class="primary">▶️ Save &amp; Auto Start</button>
+        <button id="autoStop">⏸ Auto Stop</button>
+      </div>
+      <p id="autoStatus"></p>
+    </section>
+
+    <section class="card">
       <h2>Channels</h2>
       <ul id="channels"></ul>
       <div class="row"><input id="channelId" placeholder="@yourchannel or -1001234567890">
