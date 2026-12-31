@@ -118,6 +118,7 @@ function startBot(db, tg, config) {
       [btn('1 dine 24',24,24), btn('1 dine 48',48,24), btn('1 dine 96',96,24)],
       [btn('3 dine 90',90,72), btn('3 dine 150',150,72), btn('3 dine 300',300,72)],
       [btn('10 dine 300',300,240), btn('10 dine 500',500,240), btn('10 dine 1000',1000,240)],
+      [{ text: '✏️ Custom — nijer moto date/time', callback_data: `menu:custom:${type}`, style: 'primary' }],
       [{ text: '⏸ Auto Off', callback_data: 'rate:off', style: 'danger' }],
       backRow,
     ] } });
@@ -135,6 +136,17 @@ function startBot(db, tg, config) {
         await reply(chatId, `✅ Channel added: ${chat.title || ''} (${chat.id})`);
         return showAdminPanel(chatId);
       } catch (e) { return reply(chatId, `❌ Could not add ${id}: ${e.message}\nAge bot-take oi channel-er admin banao (Post messages permission), tarpor abar try koro.`); }
+    }
+    if (state?.mode === 'customrate' && !text.startsWith('/')) {
+      db.clearAdminState(msg.from.id);
+      const m = text.toLowerCase().match(/(\d+)\s*(?:post)?\s*(\d+)\s*(din|day|ghonta|hour|h|d)/);
+      if (!m) return reply(chatId, '❌ Bujhi nai. Emon likho: 300 3din  ba  60 1ghonta');
+      const count = Number(m[1]);
+      const periodHours = ['din','day','d'].includes(m[3]) ? Number(m[2]) * 24 : Number(m[2]);
+      const { setAuto } = require('./auto');
+      const a = setAuto(db, { enabled: true, count, periodHours, type: state.draft_id || 'promo' });
+      const next = new Date(a.nextAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' });
+      return reply(chatId, `✅ Auto ON (${a.type}): ${a.count} post / ${a.periodHours} ghonta\n${hisab(a.count, a.periodHours)}\nRandom second-e channel-e jabe. Porer post: ${next} (BD time)${db.channels(true).length ? '' : '\n⚠️ Channel add nai — age channel add koro.'}`, { reply_markup: { inline_keyboard: [backRow] } });
     }
     if (state?.mode === 'edit' && !text.startsWith('/')) {
       db.updatePostText(state.post_id, msg.text);
@@ -263,6 +275,10 @@ function startBot(db, tg, config) {
           ? `▶️ Auto ON (${a.type}): ${a.count} post / ${a.periodHours} ghonta\n${hisab(a.count, a.periodHours)}`
           : '⏸ Auto STOP kore dilam.', { reply_markup: { inline_keyboard: [backRow] } });
         return;
+      }
+      if (id === 'custom') {
+        db.setAdminState(cb.from.id, 'customrate', mode || 'promo', null);
+        return reply(chatId, '✏️ Nijer moto likho, jemon:\n300 3din\n48 1din\n60 1ghonta\n500 10din\n\nProthom number = koyta post, porer ta = koy din/ghonta. Hisab show kore auto ON kore dibo.');
       }
       if (id === 'rate') return rateScreen(chatId, 'promo', '⏱ Auto Post — Product Promo');
       if (id === 'fetch') return rateScreen(chatId, 'purchase', '🛍 Purchase Post — koy dine koyta?');
