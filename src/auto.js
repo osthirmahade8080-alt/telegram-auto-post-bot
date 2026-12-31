@@ -101,6 +101,20 @@ function startAutoScheduler(db, tg, config) {
     }
   }
   setInterval(() => tick().catch(() => {}), 20 * 1000);
+  setInterval(async () => {
+    try {
+      const now = new Date();
+      const bd = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Dhaka' }));
+      const today = bd.toDateString();
+      if (bd.getHours() === 9 && db.getSetting('daily_report_date') !== today) {
+        db.setSetting('daily_report_date', today);
+        const a = getAuto(db);
+        for (const adminId of config.adminIds || []) {
+          await tg.sendMessage(adminId, `📊 Daily Report\nAuto: ${a.enabled ? 'ON' : 'OFF'} (${a.type})\nMot auto post geche: ${a.sentTotal}\nChannel: ${db.channels(true).length}ta ON`).catch(() => {});
+        }
+      }
+    } catch {}
+  }, 60 * 1000);
   console.log('Auto post scheduler on (checks every 20s).');
 }
 module.exports = { getAuto, setAuto, randomGapMs, startAutoScheduler };

@@ -61,7 +61,7 @@ function startBot(db, tg, config) {
     [{ text: '➕ Channel Add', callback_data: 'menu:addchannel', style: 'primary' }, { text: '⏱ Auto Post', callback_data: 'menu:rate', style: 'success' }],
     [{ text: '🛍 Purchase Post', callback_data: 'menu:fetch', style: 'primary' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit', style: 'success' }],
     [{ text: '👀 Sample Dekho', callback_data: 'menu:sample', style: 'primary' }, { text: '🕘 History', callback_data: 'menu:history', style: 'danger' }],
-    [{ text: '🔀 Mix Post (Deposit+Purchase)', callback_data: 'menu:mix', style: 'primary' }],
+    [{ text: '🔀 Mix Post (Deposit+Purchase)', callback_data: 'menu:mix', style: 'primary' }, { text: '📢 Channels ON/OFF', callback_data: 'menu:channels', style: 'primary' }],
     [{ text: autoOn ? '⏸ Auto STOP' : '▶️ Auto ON', callback_data: 'menu:toggle', style: autoOn ? 'danger' : 'success' }],
   ];
   async function showAdminPanel(chatId) {
@@ -256,8 +256,13 @@ function startBot(db, tg, config) {
       if (id === 'help') return reply(chatId, HELP, { reply_markup: { inline_keyboard: [backRow] } });
       if (id === 'channels') {
         const rows = db.channels();
-        return reply(chatId, rows.length ? rows.map((c) => `• ${c.title || ''} ${c.id}${c.enabled ? '' : ' (disabled)'}`).join('\n') : 'No channels yet. ➕ Add Channel button chapo, age bot-take channel-er admin banao.',
-          { reply_markup: { inline_keyboard: [[{ text: '➕ Add Channel', callback_data: 'menu:addchannel' }], backRow] } });
+        return reply(chatId, rows.length ? '📢 Channel ON/OFF select koro:' : 'No channels yet.', { reply_markup: { inline_keyboard: [
+          ...rows.map((c) => [{ text: `${c.enabled ? '✅ ON' : '⏸ OFF'} — ${c.title || c.id}`, callback_data: `menu:togglechannel:${c.id}`, style: c.enabled ? 'success' : 'danger' }]),
+          [{ text: '➕ Add Channel', callback_data: 'menu:addchannel' }], backRow] } });
+      }
+      if (id === 'togglechannel') {
+        db.toggleChannel(mode);
+        return handleCallback({ id: '0', data: 'menu:channels', message: { chat: { id: chatId } }, from: cb.from });
       }
       if (id === 'addchannel') {
         db.setAdminState(cb.from.id, 'addchannel', null, null);

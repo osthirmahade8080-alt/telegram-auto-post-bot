@@ -37,6 +37,7 @@ class Db {
   addChannel(id, title = '') {
     this.db.prepare('INSERT INTO channels(id,title,enabled) VALUES(?,?,1) ON CONFLICT(id) DO UPDATE SET title=excluded.title, enabled=1').run(String(id), title);
   }
+  toggleChannel(id) { return this.db.prepare('UPDATE channels SET enabled=CASE WHEN enabled=1 THEN 0 ELSE 1 END WHERE id=?').run(String(id)).changes; }
   removeChannel(id) { return this.db.prepare('DELETE FROM channels WHERE id=?').run(String(id)).changes; }
   channels(enabledOnly = false) {
     return this.db.prepare(`SELECT * FROM channels ${enabledOnly ? 'WHERE enabled=1' : ''} ORDER BY created_at`).all();
