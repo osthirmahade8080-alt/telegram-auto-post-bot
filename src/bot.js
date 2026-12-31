@@ -59,10 +59,10 @@ function startBot(db, tg, config) {
   const panelRows = (autoOn) => [
     [{ text: '🚀 Open App', web_app: { url: appUrl }, style: 'success' }],
     [{ text: '➕ Channel Add', callback_data: 'menu:addchannel', style: 'primary' }, { text: '⏱ Auto Post', callback_data: 'menu:rate', style: 'success' }],
-    [{ text: '🛍 Purchase Post', callback_data: 'menu:fetch', style: 'primary' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit', style: 'success' }],
-    [{ text: '👀 Sample Dekho', callback_data: 'menu:sample', style: 'primary' }, { text: '🕘 History', callback_data: 'menu:history', style: 'danger' }],
+    [{ text: '🛍 Purchase Post', callback_data: 'menu:fetch', style: 'danger' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit', style: 'success' }],
+    [{ text: '👀 Sample Dekho', callback_data: 'menu:sample', style: 'success' }, { text: '🕘 History', callback_data: 'menu:history', style: 'danger' }],
     [{ text: '🔀 Mix Post', callback_data: 'menu:mix', style: 'primary' }, { text: '🎉 API Purchase', callback_data: 'menu:api', style: 'success' }],
-    [{ text: '📢 Channels ON/OFF', callback_data: 'menu:channels', style: 'primary' }],
+    [{ text: '📢 Channels ON/OFF', callback_data: 'menu:channels', style: 'danger' }],
     [{ text: autoOn ? '⏸ Auto STOP' : '▶️ Auto ON', callback_data: 'menu:toggle', style: autoOn ? 'danger' : 'success' }],
   ];
   async function showAdminPanel(chatId) {
