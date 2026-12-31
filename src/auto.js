@@ -45,7 +45,9 @@ function startAutoScheduler(db, tg, config) {
   async function tick() {
     if (running) return;
     const auto = getAuto(db);
-    if (!auto.enabled || Date.now() < auto.nextAt) return;
+    const pendingRaw = db.getSetting('pending_purchase');
+    const pendingDue = pendingRaw && auto.enabled && Date.now() >= (JSON.parse(pendingRaw).at || 0);
+    if (!pendingDue && (!auto.enabled || Date.now() < auto.nextAt)) return;
     running = true;
     try {
       if (!db.channels(true).length) {
@@ -58,9 +60,14 @@ function startAutoScheduler(db, tg, config) {
         ? products.filter((p) => p.name !== auto.lastProduct)
         : products;
       const p = pool[Math.floor(Math.random() * pool.length)];
-      let item;
-      if (auto.type === 'deposit') {
-        const [identity] = generateIdentities(1, db.usedUserIds());
+      let item; let depositIdentity = null;
+      if (pendingDue) {
+        const pending = JSON.parse(pendingRaw);
+        db.setSetting('pending_purchase', '');
+        item = { product: p.name, price: p.price, image: p.image || null, ...pending.identity,
+          text: formatPost({ product: p.name, price: p.price, method: 'Wallet', ...pending.identity }, config) };
+      } else if (auto.type === 'deposit') {
+        const [identity] = generateIdentities(1, db.usedUserIds()); depositIdentity = identity;
         const amount = randomDepositAmount();
         item = { product: 'Deposit', price: amount, image: config.depositImageUrl || null, ...identity,
           text: formatDepositPost({ amount, ...identity }, config) };
@@ -77,12 +84,16 @@ function startAutoScheduler(db, tg, config) {
       db.setSetting('auto_last_product', p.name);
       db.setSetting('auto_sent_total', auto.sentTotal + (r.sent > 0 ? 1 : 0));
       db.setSetting('auto_last_sent_at', Date.now());
+      if (depositIdentity && r.sent > 0) {
+        const delay = (60 + Math.random() * 240) * 1000;
+        db.setSetting('pending_purchase', JSON.stringify({ identity: depositIdentity, at: Date.now() + delay }));
+      }
       console.log(`Auto post: ${p.name} sent=${r.sent} failed=${r.failed}`);
     } catch (e) {
       console.error('Auto post failed:', e.message);
     } finally {
       const a = getAuto(db);
-      if (a.enabled) db.setSetting('auto_next_at', Date.now() + randomGapMs(a.count, a.periodHours));
+      if (a.enabled && !pendingDue) db.setSetting('auto_next_at', Date.now() + randomGapMs(a.count, a.periodHours));
       running = false;
     }
   }
