@@ -104,7 +104,7 @@ function formatDepositPost({ amount, buyer, userId, method }, { buyUrl = 'https:
     '💰 New Deposit Completed!',
     `👤 User: ${buyer} (ID: ${maskUserId(userId)})`,
     `💰 Total: ${amount} USDT`,
-    `💳 Method: ${method || randomMethod()}`,
+    `💳 Method: Binance Pay`,
     '⚡ Instant Delivery 24/7',
     `🛒 Buy: ${buyUrl}`,
     'ℹ️ Demo',
