@@ -84,8 +84,8 @@ function startBot(db, tg, config) {
     ].join('\n'), { reply_markup: { inline_keyboard: panelRows(autoOn) } });
     await reply(chatId, '👇 Nicher menu button:', { reply_markup: {
       keyboard: [
-        [{ text: '➕ Channel Add', style: 'primary' }, { text: '⏱ Auto Post', style: 'success' }],
-        [{ text: '🛍 Purchase Post', style: 'primary' }, { text: '💰 Deposit Post', style: 'success' }],
+        [{ text: '➕ Channel Add' }, { text: '⏱ Auto Post' }],
+        [{ text: '🛍 Purchase Post' }, { text: '💰 Deposit Post' }],
         [{ text: '👀 Sample Dekho', style: 'primary' }, { text: '🕘 History', style: 'danger' }],
         [{ text: autoOn ? '⏸ Auto STOP' : '▶️ Auto ON', style: autoOn ? 'danger' : 'success' }],
       ], resize_keyboard: true, is_persistent: true } });
