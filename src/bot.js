@@ -292,7 +292,7 @@ function startBot(db, tg, config) {
         return;
       }
       if (id === 'deposit') {
-        const { draft } = createDepositDraft(db, config, 10);
+        const { draft } = createDepositDraft(db, config, 1);
         await showPreview(chatId, draft);
         return;
       }
