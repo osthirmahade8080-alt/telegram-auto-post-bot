@@ -82,12 +82,12 @@ const maskUserId = (id) => `${String(id).slice(0, 4)}•••`;
 const randomMethod = () => (crypto.randomInt(2) ? 'Wallet' : 'Binance Pay');
 function formatPost({ product, price, buyer, userId, method }, { buyUrl = 'https://t.me/AIToolsBDStoreBot' } = {}) {
   return [
-    '🎉 New Purchase Completed!',
+    '🎉✨ 𝐍𝐞𝐰 𝐏𝐮𝐫𝐜𝐡𝐚𝐬𝐞 𝐂𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝! ✨🎉',
     `👤 Buyer: ${buyer} (ID: ${maskUserId(userId)})`,
     `🛍 Product: ${product}`,
     `💰 Total: ${price} USDT`,
     `💳 Method: ${method || randomMethod()}`,
-    '⚡ Instant Delivery 24/7',
+    '⚡🚀 Instant Delivery 24/7 🔥',
     `🛒 Buy: ${buyUrl}`,
     'ℹ️ Demo',
   ].join('\n');
@@ -101,11 +101,11 @@ const randomDepositAmount = () => {
 
 function formatDepositPost({ amount, buyer, userId, method }, { buyUrl = 'https://t.me/AIToolsBDStoreBot' } = {}) {
   return [
-    '💰 New Deposit Completed!',
+    '💰✨ 𝐍𝐞𝐰 𝐃𝐞𝐩𝐨𝐬𝐢𝐭 𝐂𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝! ✨💰',
     `👤 User: ${buyer} (ID: ${maskUserId(userId)})`,
     `💰 Total: ${amount} USDT`,
     `💳 Method: Binance Pay`,
-    '⚡ Instant Delivery 24/7',
+    '⚡🚀 Instant Delivery 24/7 🔥',
     `🛒 Buy: ${buyUrl}`,
     'ℹ️ Demo',
   ].join('\n');
@@ -117,15 +117,15 @@ function formatPromoPost({ name, price, stock, discountLabel }, { buyUrl = 'http
     `💰 Price: ${price} USDT${discountLabel ? ` (${discountLabel})` : ''}`,
   ];
   if (typeof stock === 'number' && stock > 0) lines.push(`📦 Stock: ${stock} available`);
-  lines.push('⚡ Instant Delivery 24/7', `🛒 Buy: ${buyUrl}`);
+  lines.push('⚡🚀 Instant Delivery 24/7 🔥', `🛒 Buy: ${buyUrl}`);
   return lines.join('\n');
 }
 function formatApiPost({ product }, config = {}) {
   const buyUrl = config.buyUrl || 'https://t.me/AIToolsBDStoreBot';
   return [
-    '🎉 API Purchase Completed!',
+    '🎉✨ 𝐀𝐏𝐈 𝐏𝐮𝐫𝐜𝐡𝐚𝐬𝐞 𝐂𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝! ✨🎉',
     `📦 Product: ${product}`,
-    '⚡ Delivered Instantly',
+    '⚡🚀 Delivered Instantly 🔥',
     `🛒 Buy: ${buyUrl}`,
     'ℹ️ Demo',
   ].join('\n');
