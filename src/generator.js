@@ -123,10 +123,12 @@ function formatPromoPost({ name, price, stock, discountLabel }, { buyUrl = 'http
 function formatApiPost({ product }, config = {}) {
   const buyUrl = config.buyUrl || 'https://t.me/AIToolsBDStoreBot';
   return [
-    '🎉✨ 𝐀𝐏𝐈 𝐏𝐮𝐫𝐜𝐡𝐚𝐬𝐞 𝐂𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝! ✨🎉',
-    `📦 Product: ${product}`,
-    '⚡🚀 Delivered Instantly 🔥',
-    `🛒 Buy: ${buyUrl}`,
+    '👑🎉✨ 𝐀𝐏𝐈 𝐏𝐮𝐫𝐜𝐡𝐚𝐬𝐞 𝐂𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝! ✨🎉👑',
+    '━━━━━━━━━━━━━━━',
+    `📦🛍 𝐏𝐫𝐨𝐝𝐮𝐜𝐭: ${product}`,
+    '✅⚡🚀 𝐃𝐞𝐥𝐢𝐯𝐞𝐫𝐞𝐝 𝐈𝐧𝐬𝐭𝐚𝐧𝐭𝐥𝐲 🔥💎',
+    '━━━━━━━━━━━━━━━',
+    `🛒💎 𝐁𝐮𝐲: ${buyUrl}`,
     'ℹ️ Demo',
   ].join('\n');
 }
