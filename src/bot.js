@@ -12,6 +12,7 @@ const HELP = [
   'ChatGPT Plus 1M - 3.50 USDT',
   '',
   'Commands:',
+  '/admin — admin panel (buttons)',
   '/channels — list channels',
   '/addchannel @name or -100… — add channel (bot must be channel admin)',
   '/removechannel @name or -100…',
@@ -53,9 +54,44 @@ function startBot(db, tg, config) {
     });
   }
 
+  // In-bot Admin Panel: /start, /admin, /panel or /menu opens these buttons.
+  const panelRows = () => [
+    [{ text: '📦 Fetch Products', callback_data: 'menu:fetch' }, { text: '💰 Deposit Posts', callback_data: 'menu:deposit' }],
+    [{ text: '📢 Channels', callback_data: 'menu:channels' }, { text: '➕ Add Channel', callback_data: 'menu:addchannel' }],
+    [{ text: '🕘 History', callback_data: 'menu:history' }, { text: '⏱ Post Rate', callback_data: 'menu:rate' }],
+    [{ text: '🌐 Web Panel', url: process.env.PUBLIC_URL || 'https://shadhin-auto-post-bot.onrender.com' },
+     { text: '❓ Help', callback_data: 'menu:help' }],
+  ];
+  async function showAdminPanel(chatId) {
+    const chans = db.channels(true);
+    const drafts = db.listDrafts(50);
+    const sent = drafts.reduce((n, d) => n + (d.sent_count || 0), 0);
+    return reply(chatId, [
+      '🛠 Admin Panel — AI Tools BD Post Generator',
+      '',
+      `📢 Channels: ${chans.length}${chans.length ? ' — ' + chans.map((c) => c.title || c.id).join(', ') : ' (none yet)'}`,
+      `🗂 Drafts: ${drafts.length} · ✅ Posts sent: ${sent}`,
+      `⏱ Post gap: random ${config.delayMinSeconds ?? 30}s–${config.delayMaxSeconds ?? 300}s`,
+      '',
+      'Button chaplei kaj hobe. Product list text ba .txt file pathaleo preview asbe.',
+    ].join('\n'), { reply_markup: { inline_keyboard: panelRows() } });
+  }
+  const backRow = [{ text: '⬅️ Admin Panel', callback_data: 'menu:home' }];
+
   async function handleText(msg) {
     const chatId = msg.chat.id, text = (msg.text || '').trim();
     const state = db.adminState(msg.from.id);
+    if (state?.mode === 'addchannel' && !text.startsWith('/')) {
+      db.clearAdminState(msg.from.id);
+      const id = text.split(/\s+/)[0].replace(/^https?:\/\/t\.me\//, '@');
+      try {
+        const chat = await tg.call('getChat', { chat_id: id });
+        if (!['channel', 'supergroup'].includes(chat.type)) return reply(chatId, `⚠️ ${id} is a ${chat.type}, not a channel.`);
+        db.addChannel(chat.id, chat.title || chat.username || '');
+        await reply(chatId, `✅ Channel added: ${chat.title || ''} (${chat.id})`);
+        return showAdminPanel(chatId);
+      } catch (e) { return reply(chatId, `❌ Could not add ${id}: ${e.message}\nAge bot-take oi channel-er admin banao (Post messages permission), tarpor abar try koro.`); }
+    }
     if (state?.mode === 'edit' && !text.startsWith('/')) {
       db.updatePostText(state.post_id, msg.text);
       db.clearAdminState(msg.from.id);
@@ -65,7 +101,8 @@ function startBot(db, tg, config) {
       if (draft && draft.status === 'draft') await showPreviewButtonsOnly(chatId, draft);
       return;
     }
-    if (text === '/start' || text === '/help') return reply(chatId, HELP);
+    if (text === '/start' || text === '/admin' || text === '/panel' || text === '/menu') return showAdminPanel(chatId);
+    if (text === '/help') return reply(chatId, HELP, { reply_markup: { inline_keyboard: [backRow] } });
     if (text === '/cancel') { db.clearAdminState(msg.from.id); return reply(chatId, 'Cancelled.'); }
     if (text === '/channels') {
       const rows = db.channels();
@@ -138,6 +175,49 @@ function startBot(db, tg, config) {
     const chatId = cb.message.chat.id;
     const [action, id, mode] = (cb.data || '').split(':');
     const ack = (text) => tg.call('answerCallbackQuery', { callback_query_id: cb.id, text }).catch(() => {});
+    if (action === 'menu') {
+      await ack();
+      if (id === 'home') return showAdminPanel(chatId);
+      if (id === 'help') return reply(chatId, HELP, { reply_markup: { inline_keyboard: [backRow] } });
+      if (id === 'channels') {
+        const rows = db.channels();
+        return reply(chatId, rows.length ? rows.map((c) => `• ${c.title || ''} ${c.id}${c.enabled ? '' : ' (disabled)'}`).join('\n') : 'No channels yet. ➕ Add Channel button chapo, age bot-take channel-er admin banao.',
+          { reply_markup: { inline_keyboard: [[{ text: '➕ Add Channel', callback_data: 'menu:addchannel' }], backRow] } });
+      }
+      if (id === 'addchannel') {
+        db.setAdminState(cb.from.id, 'addchannel', null, null);
+        return reply(chatId, '📢 Channel-er link ba username pathao, jemon:\nhttps://t.me/yourchannel\nba @yourchannel\n\nAge bot-take oi channel-er admin banao (Post messages permission). Cancel: /cancel');
+      }
+      if (id === 'history') {
+        const rows = db.listDrafts(10);
+        return reply(chatId, rows.length
+          ? rows.map((d) => `• ${d.created_at} — ${d.post_count} post(s), ${d.status}, sent ${d.sent_count}, failed ${d.failed_count}`).join('\n')
+          : 'No history yet.', { reply_markup: { inline_keyboard: [backRow] } });
+      }
+      if (id === 'rate') {
+        return reply(chatId, [
+          '⏱ Post Rate',
+          `Ekhon: random ${config.delayMinSeconds ?? 30}s–${config.delayMaxSeconds ?? 300}s por por post jay.`,
+          'Publish-er somoy 30s / 1 min / 5 min fixed gap-o beche neya jay.',
+          '24 ghonta / 3 din / 10 dine mot koyta post random time-e jabe — oi setting pore bosano hobe.',
+        ].join('\n'), { reply_markup: { inline_keyboard: [backRow] } });
+      }
+      if (id === 'fetch') {
+        try {
+          await reply(chatId, '⏳ Fetching products from store API…');
+          const products = await fetchProducts(config);
+          const { draft } = createDraftFromProducts(db, config, products, 'store-api', { includeDeposits: true });
+          await showPreview(chatId, draft);
+        } catch (e) { await reply(chatId, `❌ ${e.message}`); }
+        return;
+      }
+      if (id === 'deposit') {
+        const { draft } = createDepositDraft(db, config, 10);
+        await showPreview(chatId, draft);
+        return;
+      }
+      return showAdminPanel(chatId);
+    }
     if (action === 'cancel') {
       const d = db.getDraft(id);
       if (d && d.status === 'draft') db.setDraftStatus(id, 'cancelled');
