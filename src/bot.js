@@ -109,7 +109,7 @@ function startBot(db, tg, config) {
     return reply(chatId, [
       title,
       a.enabled ? `✅ Auto ON (${a.type}): ${a.count} post / ${a.periodHours} ghonta` : '⏸ Auto OFF ache.',
-      ...(a.enabled ? [hisab(a.count, a.periodHours)] : []),
+      ...(a.enabled ? [hisab(a.count, a.periodHours), `Ekhon cholche: ${a.type} — geche ${a.sentTotal}ta, baki pray ${Math.max(0, a.count - a.sentTotal)}ta`] : []),
       `Mot auto post geche: ${a.sentTotal} · Porer post: ${next} (BD time)`,
       '',
       'Koy dine koyta diba select koro — hisab show hobe, oi onujayi random time-e jabe.',

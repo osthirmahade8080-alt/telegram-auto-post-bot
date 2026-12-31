@@ -16,6 +16,7 @@ function getAuto(db) {
     lastProduct: db.getSetting('auto_last_product') || '',
     sentTotal: Number(db.getSetting('auto_sent_total') || 0),
     type: db.getSetting('auto_type') || 'promo',
+    startedAt: Number(db.getSetting('auto_started_at') || 0),
     lastSentAt: Number(db.getSetting('auto_last_sent_at') || 0),
   };
 }
@@ -37,7 +38,7 @@ function setAuto(db, { enabled, count, periodHours, type }) {
   db.setSetting('auto_count', c);
   db.setSetting('auto_period_hours', p);
   if (type) db.setSetting('auto_type', type);
-  if (enabled) db.setSetting('auto_next_at', Date.now() + randomGapMs(c, p));
+  if (enabled) { db.setSetting('auto_next_at', Date.now() + randomGapMs(c, p)); db.setSetting('auto_started_at', Date.now()); db.setSetting('auto_sent_total', 0); }
   return getAuto(db);
 }
 
