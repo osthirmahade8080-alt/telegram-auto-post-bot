@@ -1,0 +1,1 @@
+{"description":"Admin-only Telegram channel sample-post generator and publisher","engines":{"node":">=22.5"},"name":"telegram-auto-post-bot","private":true,"scripts":{"check":"node --check src/index.js && node --check src/bot.js && node --check src/server.js","start":"node src/index.js","test":"node --test"},"type":"commonjs","version":"1.0.0"}
