@@ -61,6 +61,7 @@ function startBot(db, tg, config) {
     [{ text: '➕ Channel Add', callback_data: 'menu:addchannel', style: 'primary' }, { text: '⏱ Auto Post', callback_data: 'menu:rate', style: 'success' }],
     [{ text: '🛍 Purchase Post', callback_data: 'menu:fetch', style: 'primary' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit', style: 'success' }],
     [{ text: '👀 Sample Dekho', callback_data: 'menu:sample', style: 'primary' }, { text: '🕘 History', callback_data: 'menu:history', style: 'danger' }],
+    [{ text: '🔀 Mix Post (Deposit+Purchase)', callback_data: 'menu:mix', style: 'primary' }],
     [{ text: autoOn ? '⏸ Auto STOP' : '▶️ Auto ON', callback_data: 'menu:toggle', style: autoOn ? 'danger' : 'success' }],
   ];
   async function showAdminPanel(chatId) {
@@ -201,7 +202,7 @@ function startBot(db, tg, config) {
         ? rows.map((d) => `• ${d.created_at} — ${d.post_count} post(s), ${d.status}, sent ${d.sent_count}, failed ${d.failed_count} (${d.id})`).join('\n')
         : 'No history yet.');
     }
-    const menuMap = { '➕ Channel Add': 'addchannel', '⏱ Auto Post': 'rate', '🛍 Purchase Post': 'fetch', '💰 Deposit Post': 'deposit', '👀 Sample Dekho': 'sample', '🕘 History': 'history', '▶️ Auto ON': 'toggle', '⏸ Auto STOP': 'toggle' };
+    const menuMap = { '➕ Channel Add': 'addchannel', '⏱ Auto Post': 'rate', '🛍 Purchase Post': 'fetch', '💰 Deposit Post': 'deposit', '👀 Sample Dekho': 'sample', '🕘 History': 'history', '🔀 Mix Post': 'mix', '▶️ Auto ON': 'toggle', '⏸ Auto STOP': 'toggle' };
     if (menuMap[text]) return handleCallback({ id: '0', data: `menu:${menuMap[text]}`, message: { chat: { id: chatId } }, from: msg.from });
     if (text.startsWith('/')) return reply(chatId, HELP);
     // Otherwise: treat as a product list.
@@ -242,7 +243,7 @@ function startBot(db, tg, config) {
         setAuto(db, { enabled: false, count: cur.count, periodHours: cur.periodHours });
         return reply(chatId, '⏸ Auto post OFF kore dilam.', { reply_markup: { inline_keyboard: [backRow] } });
       }
-      const type = ['purchase','deposit','promo'].includes(id) ? id : 'promo';
+      const type = ['purchase','deposit','promo','mix'].includes(id) ? id : 'promo';
       const a = setAuto(db, { enabled: true, count: Number(type === id ? mode : id), periodHours: Number(type === id ? extra : mode), type });
       const next = new Date(a.nextAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' });
       return reply(chatId, `✅ Auto ON (${a.type}): ${a.count} post / ${a.periodHours} ghonta.\n${hisab(a.count, a.periodHours)}\nRandom stock product, random time-e channel-e jabe.\nPorer post: ${next} (BD time)${db.channels(true).length ? '' : '\n⚠️ Channel add nai — age channel add koro, naile post jabe na.'}`,
@@ -300,6 +301,7 @@ function startBot(db, tg, config) {
       if (id === 'rate') return rateScreen(chatId, 'promo', '⏱ Auto Post — Product Promo');
       if (id === 'fetch') return rateScreen(chatId, 'purchase', '🛍 Purchase Post — koy dine koyta?');
       if (id === 'deposit') return rateScreen(chatId, 'deposit', '💰 Deposit Post — koy dine koyta?');
+      if (id === 'mix') return rateScreen(chatId, 'mix', '🔀 Mix Post — Deposit + Purchase mix');
       if (id === 'fetchx') {
         try {
           await reply(chatId, '⏳ Fetching products from store API…');
