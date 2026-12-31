@@ -24,7 +24,8 @@ function getAuto(db) {
 // at random times (0.5x–1.5x the average gap, at least 10 seconds).
 function randomGapMs(count, periodHours, random = Math.random) {
   const avg = (periodHours * 3600 * 1000) / Math.max(1, count);
-  return Math.max(10_000, Math.round(avg * (0.5 + random())));
+  const factor = Math.min(3, Math.max(0.05, -Math.log(1 - random())));
+  return Math.max(5_000, Math.round(avg * factor));
 }
 
 function setAuto(db, { enabled, count, periodHours, type }) {
