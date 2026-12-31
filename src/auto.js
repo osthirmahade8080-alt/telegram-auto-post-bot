@@ -1,6 +1,6 @@
 'use strict';
 const { fetchProducts } = require('./productsApi');
-const { formatPromoPost } = require('./generator');
+const { formatPromoPost, formatPost, formatDepositPost, generateIdentities, randomDepositAmount } = require('./generator');
 const { publishDraft } = require('./publisher');
 
 // Auto post settings live in the settings table so the Mini App admin panel
@@ -15,6 +15,7 @@ function getAuto(db) {
     nextAt: Number(db.getSetting('auto_next_at') || 0),
     lastProduct: db.getSetting('auto_last_product') || '',
     sentTotal: Number(db.getSetting('auto_sent_total') || 0),
+    type: db.getSetting('auto_type') || 'promo',
     lastSentAt: Number(db.getSetting('auto_last_sent_at') || 0),
   };
 }
@@ -26,12 +27,13 @@ function randomGapMs(count, periodHours, random = Math.random) {
   return Math.max(10_000, Math.round(avg * (0.5 + random())));
 }
 
-function setAuto(db, { enabled, count, periodHours }) {
+function setAuto(db, { enabled, count, periodHours, type }) {
   const c = Math.min(1000, Math.max(1, Math.round(Number(count) || 48)));
   const p = Math.min(240, Math.max(1, Number(periodHours) || 24));
   db.setSetting('auto_enabled', enabled ? '1' : '0');
   db.setSetting('auto_count', c);
   db.setSetting('auto_period_hours', p);
+  if (type) db.setSetting('auto_type', type);
   if (enabled) db.setSetting('auto_next_at', Date.now() + randomGapMs(c, p));
   return getAuto(db);
 }
@@ -55,11 +57,21 @@ function startAutoScheduler(db, tg, config) {
         ? products.filter((p) => p.name !== auto.lastProduct)
         : products;
       const p = pool[Math.floor(Math.random() * pool.length)];
-      const text = formatPromoPost(p, config);
-      const draft = db.createDraft('auto', [{
-        product: p.name, price: p.price, image: p.image || null,
-        buyer: '', userId: '', text,
-      }]);
+      let item;
+      if (auto.type === 'deposit') {
+        const [identity] = generateIdentities(1, db.usedUserIds());
+        const amount = randomDepositAmount();
+        item = { product: 'Deposit', price: amount, image: config.depositImageUrl || null, ...identity,
+          text: formatDepositPost({ amount, ...identity }, config) };
+      } else if (auto.type === 'purchase') {
+        const [identity] = generateIdentities(1, db.usedUserIds());
+        item = { product: p.name, price: p.price, image: p.image || null, ...identity,
+          text: formatPost({ product: p.name, price: p.price, ...identity }, config) };
+      } else {
+        item = { product: p.name, price: p.price, image: p.image || null,
+          buyer: '', userId: '', text: formatPromoPost(p, config) };
+      }
+      const draft = db.createDraft('auto', [item]);
       const r = await publishDraft(db, tg, draft.id, { mode: 'instant', config });
       db.setSetting('auto_last_product', p.name);
       db.setSetting('auto_sent_total', auto.sentTotal + (r.sent > 0 ? 1 : 0));

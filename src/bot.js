@@ -59,7 +59,7 @@ function startBot(db, tg, config) {
   const panelRows = () => [
     [{ text: '🚀 Open App', web_app: { url: appUrl }, style: 'success' }],
     [{ text: '➕ Channel Add', callback_data: 'menu:addchannel', style: 'primary' }, { text: '⏱ Auto Post', callback_data: 'menu:rate', style: 'success' }],
-    [{ text: '📦 Product Post', callback_data: 'menu:fetch', style: 'primary' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit', style: 'success' }],
+    [{ text: '🛍 Purchase Post', callback_data: 'menu:fetch', style: 'primary' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit', style: 'success' }],
     [{ text: '👀 Sample Dekho', callback_data: 'menu:sample', style: 'primary' }, { text: '🕘 History', callback_data: 'menu:history', style: 'danger' }],
   ];
   async function showAdminPanel(chatId) {
@@ -87,10 +87,33 @@ function startBot(db, tg, config) {
     const perHour = count / periodHours;
     const gapMin = (periodHours * 60) / count;
     const fmt = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '');
-    return `Hisab: dine ${fmt(perDay)}ta, ghontay ${fmt(perHour)}ta, gore ${fmt(gapMin)} minute por por 1ta (random time)`;
+    return `Hisab: dine ${fmt(perDay)}ta, ghontay ${fmt(perHour)}ta, minute-e ${fmt(perHour/60)}ta, second-e ${fmt(perHour/3600)}ta — gore ${fmt(gapMin)} minute por por 1ta (random time)`;
   };
   const backRow = [{ text: '⬅️ Admin Panel', callback_data: 'menu:home' }];
 
+
+  function rateScreen(chatId, type, title) {
+    const { getAuto } = require('./auto');
+    const a = getAuto(db);
+    const next = a.enabled && a.nextAt ? new Date(a.nextAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }) : '—';
+    const btn = (label, count, period) => ({ text: label, callback_data: `rate:${type}:${count}:${period}`, style: 'success' });
+    return reply(chatId, [
+      title,
+      a.enabled ? `✅ Auto ON (${a.type}): ${a.count} post / ${a.periodHours} ghonta` : '⏸ Auto OFF ache.',
+      ...(a.enabled ? [hisab(a.count, a.periodHours)] : []),
+      `Mot auto post geche: ${a.sentTotal} · Porer post: ${next} (BD time)`,
+      '',
+      'Koy dine koyta diba select koro — hisab show hobe, oi onujayi random time-e jabe.',
+      'Shudhu stock product. Channel add na thakle post jabe na.',
+    ].join('\n'), { reply_markup: { inline_keyboard: [
+      [btn('1 ghontay 6',6,1), btn('1 ghontay 30',30,1), btn('1 ghontay 60',60,1)],
+      [btn('1 dine 24',24,24), btn('1 dine 48',48,24), btn('1 dine 96',96,24)],
+      [btn('3 dine 90',90,72), btn('3 dine 150',150,72), btn('3 dine 300',300,72)],
+      [btn('10 dine 300',300,240), btn('10 dine 500',500,240), btn('10 dine 1000',1000,240)],
+      [{ text: '⏸ Auto Off', callback_data: 'rate:off', style: 'danger' }],
+      backRow,
+    ] } });
+  }
   async function handleText(msg) {
     const chatId = msg.chat.id, text = (msg.text || '').trim();
     const state = db.adminState(msg.from.id);
@@ -186,7 +209,7 @@ function startBot(db, tg, config) {
 
   async function handleCallback(cb) {
     const chatId = cb.message.chat.id;
-    const [action, id, mode] = (cb.data || '').split(':');
+    const [action, id, mode, extra] = (cb.data || '').split(':');
     const ack = (text) => tg.call('answerCallbackQuery', { callback_query_id: cb.id, text }).catch(() => {});
     if (action === 'rate') {
       const { setAuto } = require('./auto');
@@ -197,9 +220,10 @@ function startBot(db, tg, config) {
         setAuto(db, { enabled: false, count: cur.count, periodHours: cur.periodHours });
         return reply(chatId, '⏸ Auto post OFF kore dilam.', { reply_markup: { inline_keyboard: [backRow] } });
       }
-      const a = setAuto(db, { enabled: true, count: Number(id), periodHours: Number(mode) });
+      const type = ['purchase','deposit','promo'].includes(id) ? id : 'promo';
+      const a = setAuto(db, { enabled: true, count: Number(type === id ? mode : id), periodHours: Number(type === id ? extra : mode), type });
       const next = new Date(a.nextAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' });
-      return reply(chatId, `✅ Auto ON: ${a.count} post / ${a.periodHours} ghonta.\n${hisab(a.count, a.periodHours)}\nRandom stock product, random time-e channel-e jabe.\nPorer post: ${next} (BD time)${db.channels(true).length ? '' : '\n⚠️ Channel add nai — age channel add koro, naile post jabe na.'}`,
+      return reply(chatId, `✅ Auto ON (${a.type}): ${a.count} post / ${a.periodHours} ghonta.\n${hisab(a.count, a.periodHours)}\nRandom stock product, random time-e channel-e jabe.\nPorer post: ${next} (BD time)${db.channels(true).length ? '' : '\n⚠️ Channel add nai — age channel add koro, naile post jabe na.'}`,
         { reply_markup: { inline_keyboard: [backRow] } });
     }
     if (action === 'menu') {
@@ -221,29 +245,10 @@ function startBot(db, tg, config) {
           ? rows.map((d) => `• ${d.created_at} — ${d.post_count} post(s), ${d.status}, sent ${d.sent_count}, failed ${d.failed_count}`).join('\n')
           : 'No history yet.', { reply_markup: { inline_keyboard: [backRow] } });
       }
-      if (id === 'rate') {
-        const { getAuto } = require('./auto');
-        const a = getAuto(db);
-        const next = a.enabled && a.nextAt ? new Date(a.nextAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }) : '—';
-        return reply(chatId, [
-          '⏱ Auto Post Rate',
-          a.enabled
-            ? `✅ Auto ON: ${a.count} post / ${a.periodHours} ghonta, random product (stock-e ache), random time-e.`
-            : '⏸ Auto OFF ache.',
-          `Mot auto post geche: ${a.sentTotal} · Porer post: ${next} (BD time)`,
-          ...(a.enabled ? [hisab(a.count, a.periodHours)] : []),
-          '',
-          'Niche theke select koro, oi onujayi auto jabe. Nijer moto number bosate Open App > Auto Post.',
-          'Channel add na thakle post jabe na, setting save thakbe.',
-        ].join('\n'), { reply_markup: { inline_keyboard: [
-          [{ text: '24 ghontay 24', callback_data: 'rate:24:24' }, { text: '24 ghontay 48', callback_data: 'rate:48:24' }, { text: '24 ghontay 96', callback_data: 'rate:96:24' }],
-          [{ text: '3 dine 90', callback_data: 'rate:90:72' }, { text: '3 dine 150', callback_data: 'rate:150:72' }, { text: '10 dine 300', callback_data: 'rate:300:240' }],
-          [{ text: '1 ghontay 6', callback_data: 'rate:6:1' }, { text: '1 ghontay 30', callback_data: 'rate:30:1' }, { text: '1 ghontay 60', callback_data: 'rate:60:1' }],
-          [{ text: '⏸ Auto Off', callback_data: 'rate:off' }],
-          backRow,
-        ] } });
-      }
-      if (id === 'fetch') {
+      if (id === 'rate') return rateScreen(chatId, 'promo', '⏱ Auto Post — Product Promo');
+      if (id === 'fetch') return rateScreen(chatId, 'purchase', '🛍 Purchase Post — koy dine koyta?');
+      if (id === 'deposit') return rateScreen(chatId, 'deposit', '💰 Deposit Post — koy dine koyta?');
+      if (id === 'fetchx') {
         try {
           await reply(chatId, '⏳ Fetching products from store API…');
           const products = await fetchProducts(config);
