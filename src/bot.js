@@ -69,11 +69,11 @@ function startBot(db, tg, config) {
     const chans = db.channels(true);
     const drafts = db.listDrafts(50);
     const sent = drafts.reduce((n, d) => n + (d.sent_count || 0), 0);
-    let autoLine = '⏸ Auto: OFF'; let autoOn = false;
+    let autoLine = '⏸ Auto: বন্ধ আছে'; let autoOn = false;
     try {
       const { getAuto } = require('./auto');
       const a = getAuto(db);
-      if (a.enabled) { autoOn = true; autoLine = `▶️ Auto: ON (${a.type}) — ${a.count} post / ${a.periodHours} ghonta`; }
+      if (a.enabled) { autoOn = true; autoLine = `▶️ Auto: চালু আছে (${a.type}) — ${a.count} post / ${a.periodHours} ghonta`; }
     } catch {}
     await reply(chatId, [
       '🛠 Admin Panel',
@@ -281,8 +281,8 @@ function startBot(db, tg, config) {
         const cur = getAuto(db);
         const a = setAuto(db, { enabled: !cur.enabled, count: cur.count, periodHours: cur.periodHours, type: cur.type });
         await reply(chatId, a.enabled
-          ? `▶️ Auto ON (${a.type}): ${a.count} post / ${a.periodHours} ghonta\n${hisab(a.count, a.periodHours)}`
-          : '⏸ Auto STOP kore dilam.', { reply_markup: { inline_keyboard: [backRow] } });
+          ? `▶️ চালু করে দিলাম (${a.type}): ${a.count} post / ${a.periodHours} ghonta\n${hisab(a.count, a.periodHours)}`
+          : '⏸ বন্ধ করে দিলাম।', { reply_markup: { inline_keyboard: [backRow] } });
         return;
       }
       if (id === 'custom') {
