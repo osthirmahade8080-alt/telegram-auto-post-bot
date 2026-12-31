@@ -89,7 +89,7 @@ function formatPost({ product, price, buyer, userId, method }, { buyUrl = 'https
     `💳 Method: ${method || randomMethod()}`,
     '⚡ Instant Delivery 24/7',
     `🛒 Buy: ${buyUrl}`,
-    
+    'ℹ️ Demo',
   ].join('\n');
 }
 const DEPOSIT_AMOUNTS = [1, 2, 3, 5, 5, 10, 10, 15, 20, 25, 30, 50, 100];
@@ -107,7 +107,7 @@ function formatDepositPost({ amount, buyer, userId, method }, { buyUrl = 'https:
     `💳 Method: ${method || randomMethod()}`,
     '⚡ Instant Delivery 24/7',
     `🛒 Buy: ${buyUrl}`,
-    
+    'ℹ️ Demo',
   ].join('\n');
 }
 // Real product promo post (no buyer): used by the auto scheduler.
@@ -120,4 +120,15 @@ function formatPromoPost({ name, price, stock, discountLabel }, { buyUrl = 'http
   lines.push('⚡ Instant Delivery 24/7', `🛒 Buy: ${buyUrl}`);
   return lines.join('\n');
 }
-module.exports = { generateIdentities, formatPost, formatDepositPost, formatPromoPost, randomDepositAmount, randomMethod, maskUserId };
+function formatApiPost({ product }, config = {}) {
+  const buyUrl = config.buyUrl || 'https://t.me/AIToolsBDStoreBot';
+  return [
+    '🎉 API Purchase Completed!',
+    `📦 Product: ${product}`,
+    '⚡ Delivered Instantly',
+    '👑 AI Tools BD | Digital Store',
+    `🛒 Buy: ${buyUrl}`,
+    'ℹ️ Demo',
+  ].join('\n');
+}
+module.exports = { formatApiPost, generateIdentities, formatPost, formatDepositPost, formatPromoPost, randomDepositAmount, randomMethod, maskUserId };

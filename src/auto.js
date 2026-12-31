@@ -1,6 +1,6 @@
 'use strict';
 const { fetchProducts } = require('./productsApi');
-const { formatPromoPost, formatPost, formatDepositPost, generateIdentities, randomDepositAmount } = require('./generator');
+const { formatPromoPost, formatPost, formatDepositPost, formatApiPost, generateIdentities, randomDepositAmount } = require('./generator');
 const { publishDraft } = require('./publisher');
 
 // Auto post settings live in the settings table so the Mini App admin panel
@@ -74,6 +74,9 @@ function startAutoScheduler(db, tg, config) {
         const amount = randomDepositAmount();
         item = { product: 'Deposit', price: amount, image: config.depositImageUrl || null, ...identity,
           text: formatDepositPost({ amount, ...identity }, config) };
+      } else if (auto.type === 'api') {
+        item = { product: p.name, price: p.price, image: p.image || null, buyer: '', userId: '',
+          text: formatApiPost({ product: p.name }, config) };
       } else if (auto.type === 'purchase' || auto.type === 'mix') {
         const [identity] = generateIdentities(1, db.usedUserIds());
         item = { product: p.name, price: p.price, image: p.image || null, ...identity,
