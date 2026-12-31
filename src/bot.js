@@ -61,7 +61,7 @@ function startBot(db, tg, config) {
     [{ text: '📦 Fetch Products', callback_data: 'menu:fetch' }, { text: '💰 Deposit Posts', callback_data: 'menu:deposit' }],
     [{ text: '📢 Channels', callback_data: 'menu:channels' }, { text: '➕ Add Channel', callback_data: 'menu:addchannel' }],
     [{ text: '🕘 History', callback_data: 'menu:history' }, { text: '⏱ Post Rate', callback_data: 'menu:rate' }],
-    [{ text: '❓ Help', callback_data: 'menu:help' }],
+    [{ text: '👀 Sample Post', callback_data: 'menu:sample' }, { text: '❓ Help', callback_data: 'menu:help' }],
   ];
   async function showAdminPanel(chatId) {
     const chans = db.channels(true);
@@ -209,6 +209,23 @@ function startBot(db, tg, config) {
           const products = await fetchProducts(config);
           const { draft } = createDraftFromProducts(db, config, products, 'store-api', { includeDeposits: true });
           await showPreview(chatId, draft);
+        } catch (e) { await reply(chatId, `❌ ${e.message}`); }
+        return;
+      }
+      if (id === 'sample') {
+        // One sample post exactly as it will look in the channel: photo, caption, buttons.
+        try {
+          const { generateIdentities, formatPost } = require('./generator');
+          const products = (await fetchProducts(config)).filter((p) => p.image);
+          const p = products[Math.floor(Math.random() * products.length)];
+          const [identity] = generateIdentities(1, db.usedUserIds());
+          const text = formatPost({ product: p.name, price: p.price, ...identity }, config);
+          const buttons = { reply_markup: { inline_keyboard: [[
+            { text: '🚀 Open in App', url: config.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp', style: 'success' },
+            { text: '🛒 Buy in Bot', url: config.buyUrl || 'https://t.me/AIToolsBDStoreBot', style: 'primary' },
+          ]] } };
+          try { await tg.sendPhoto(chatId, p.image, text, buttons); }
+          catch { await reply(chatId, text, buttons); }
         } catch (e) { await reply(chatId, `❌ ${e.message}`); }
         return;
       }
