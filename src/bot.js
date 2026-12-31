@@ -320,6 +320,30 @@ function startBot(db, tg, config) {
         return;
       }
       if (id === 'sample') {
+        return reply(chatId, '👀 Kiser sample chao select koro:', { reply_markup: { inline_keyboard: [
+          [{ text: '💰 Deposit Sample', callback_data: 'menu:sampledeposit', style: 'success' }],
+          [{ text: '🛍 Purchase Sample', callback_data: 'menu:samplepurchase', style: 'primary' }],
+          [{ text: '🎉 API Purchase Sample', callback_data: 'menu:sampleapi', style: 'success' }],
+          backRow] } });
+      }
+      if (id === 'sampleapi') {
+        try {
+          const { formatApiPost } = require('./generator');
+          const products = (await fetchProducts(config)).filter((p) => p.image);
+          const p = products[Math.floor(Math.random() * products.length)];
+          const text = formatApiPost({ product: p.name }, config);
+          const buttons = { reply_markup: { inline_keyboard: [[
+            { text: '🚀 Open in App', url: config.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp', style: 'success' },
+            { text: '🛒 Buy in Bot', url: config.buyUrl || 'https://t.me/AIToolsBDStoreBot', style: 'primary' },
+          ]] } };
+          const targets = [chatId, ...db.channels(true).map((c) => c.id)];
+          let sent = 0;
+          for (const t of targets) { try { await tg.sendPhoto(t, p.image, text, buttons); sent += 1; } catch { try { await tg.sendMessage(t, text, buttons); sent += 1; } catch {} } }
+          await reply(chatId, `✅ API sample sob jaygay geche: ${sent} jaygay`);
+        } catch (e) { await reply(chatId, `❌ ${e.message}`); }
+        return;
+      }
+      if (id === 'samplepurchase') {
         // One sample post exactly as it will look in the channel: photo, caption, buttons.
         try {
           const { generateIdentities, formatPost } = require('./generator');
@@ -358,8 +382,10 @@ function startBot(db, tg, config) {
             { text: '🚀 Open in App', url: config.miniAppUrl || 'https://t.me/AIToolsBDStoreBot?startapp', style: 'success' },
             { text: '🛒 Buy in Bot', url: config.buyUrl || 'https://t.me/AIToolsBDStoreBot', style: 'primary' },
           ]] } };
-          try { await tg.sendPhoto(chatId, config.depositImageUrl, text, buttons); }
-          catch { await reply(chatId, text, buttons); }
+          const targets = [chatId, ...db.channels(true).map((c) => c.id)];
+          let sent = 0;
+          for (const t of targets) { try { await tg.sendPhoto(t, config.depositImageUrl, text, buttons); sent += 1; } catch { try { await tg.sendMessage(t, text, buttons); sent += 1; } catch {} } }
+          await reply(chatId, `✅ Deposit sample sob jaygay geche: ${sent} jaygay`);
         } catch (e) { await reply(chatId, `❌ ${e.message}`); }
         return;
       }
