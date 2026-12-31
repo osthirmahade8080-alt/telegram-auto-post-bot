@@ -82,6 +82,13 @@ function startBot(db, tg, config) {
       '',
       'Nicher button chaplei kaj hobe.',
     ].join('\n'), { reply_markup: { inline_keyboard: panelRows(autoOn) } });
+    await reply(chatId, '👇 Nicher menu button:', { reply_markup: {
+      keyboard: [
+        [{ text: '➕ Channel Add', style: 'primary' }, { text: '⏱ Auto Post', style: 'success' }],
+        [{ text: '🛍 Purchase Post', style: 'primary' }, { text: '💰 Deposit Post', style: 'success' }],
+        [{ text: '👀 Sample Dekho', style: 'primary' }, { text: '🕘 History', style: 'danger' }],
+        [{ text: autoOn ? '⏸ Auto STOP' : '▶️ Auto ON', style: autoOn ? 'danger' : 'success' }],
+      ], resize_keyboard: true, is_persistent: true } });
   }
   const hisab = (count, periodHours) => {
     const perDay = count / (periodHours / 24);
@@ -182,6 +189,8 @@ function startBot(db, tg, config) {
         ? rows.map((d) => `• ${d.created_at} — ${d.post_count} post(s), ${d.status}, sent ${d.sent_count}, failed ${d.failed_count} (${d.id})`).join('\n')
         : 'No history yet.');
     }
+    const menuMap = { '➕ Channel Add': 'addchannel', '⏱ Auto Post': 'rate', '🛍 Purchase Post': 'fetch', '💰 Deposit Post': 'deposit', '👀 Sample Dekho': 'sample', '🕘 History': 'history', '▶️ Auto ON': 'toggle', '⏸ Auto STOP': 'toggle' };
+    if (menuMap[text]) return handleCallback({ id: '0', data: `menu:${menuMap[text]}`, message: { chat: { id: chatId } }, from: msg.from });
     if (text.startsWith('/')) return reply(chatId, HELP);
     // Otherwise: treat as a product list.
     try {
