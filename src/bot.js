@@ -118,7 +118,7 @@ function startBot(db, tg, config) {
       [btn('1 dine 24',24,24), btn('1 dine 48',48,24), btn('1 dine 96',96,24)],
       [btn('3 dine 90',90,72), btn('3 dine 150',150,72), btn('3 dine 300',300,72)],
       [btn('10 dine 300',300,240), btn('10 dine 500',500,240), btn('10 dine 1000',1000,240)],
-      [{ text: '✏️ Custom — nijer moto date/time', callback_data: `menu:custom:${type}`, style: 'primary' }],
+      [{ text: '✏️ Custom Select — din + post', callback_data: `menu:custom:${type}`, style: 'primary' }],
       [{ text: '⏸ Auto Off', callback_data: 'rate:off', style: 'danger' }],
       backRow,
     ] } });
@@ -277,8 +277,25 @@ function startBot(db, tg, config) {
         return;
       }
       if (id === 'custom') {
-        db.setAdminState(cb.from.id, 'customrate', mode || 'promo', null);
-        return reply(chatId, '✏️ Nijer moto likho, jemon:\n300 3din\n48 1din\n60 1ghonta\n500 10din\n\nProthom number = koyta post, porer ta = koy din/ghonta. Hisab show kore auto ON kore dibo.');
+        const type = mode || 'promo';
+        const dbtn = (label, hours) => ({ text: label, callback_data: `menu:customcount:${type}:${hours}`, style: 'success' });
+        return reply(chatId, '✏️ Custom Select\nAge somoy select koro:', { reply_markup: { inline_keyboard: [
+          [dbtn('1 ghonta',1), dbtn('6 ghonta',6), dbtn('12 ghonta',12)],
+          [dbtn('1 din',24), dbtn('2 din',48), dbtn('3 din',72)],
+          [dbtn('5 din',120), dbtn('7 din',168), dbtn('10 din',240)],
+          backRow,
+        ] } });
+      }
+      if (id === 'customcount') {
+        const type = mode || 'promo'; const hours = Number(extra) || 24;
+        const cbtn = (n) => ({ text: `${n} post`, callback_data: `rate:${type}:${n}:${hours}`, style: 'success' });
+        return reply(chatId, `✏️ ${hours} ghontay koyta post select koro:`, { reply_markup: { inline_keyboard: [
+          [cbtn(10), cbtn(24), cbtn(48)],
+          [cbtn(60), cbtn(90), cbtn(100)],
+          [cbtn(150), cbtn(200), cbtn(300)],
+          [cbtn(500), cbtn(700), cbtn(1000)],
+          backRow,
+        ] } });
       }
       if (id === 'rate') return rateScreen(chatId, 'promo', '⏱ Auto Post — Product Promo');
       if (id === 'fetch') return rateScreen(chatId, 'purchase', '🛍 Purchase Post — koy dine koyta?');
