@@ -92,7 +92,7 @@ function formatPost({ product, price, buyer, userId, method }, { buyUrl = 'https
     'ℹ️ Demo',
   ].join('\n');
 }
-const DEPOSIT_AMOUNTS = [1, 2, 3, 5, 5, 10, 10, 15, 20, 25, 30, 50, 100];
+const DEPOSIT_AMOUNTS = [1, 1.5, 2, 3, 5, 7, 10, 15, 20];
 const randomDepositAmount = () => {
   const base = DEPOSIT_AMOUNTS[crypto.randomInt(DEPOSIT_AMOUNTS.length)];
   const cents = [0, 0, 0, 50][crypto.randomInt(4)];
