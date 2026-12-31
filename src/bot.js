@@ -5,7 +5,7 @@ const { publishDraft, resolveDelay } = require('./publisher');
 const { sleep } = require('./telegram');
 
 const HELP = [
-  '🤖 AI Tools BD — Post Generator (admin only)',
+  '🤖 Post Generator (admin only)',
   '',
   'Send a product list (text or .txt file), one per line:',
   'CapCut Pro 1M - 1.77 USDT',
