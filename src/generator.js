@@ -49,9 +49,8 @@ function formatDepositPost({ amount, buyer, userId }, { buyUrl = 'https://t.me/A
   return [
     '💰 New Deposit Completed!',
     `👤 User: ${buyer} (ID: ${maskUserId(userId)})`,
-    `💵 Amount: ${amount} USDT`,
+    `💰 Total: ${amount} USDT`,
     '💳 Method: Binance Pay',
-    '✅ Balance Added Instantly',
     '⚡ Instant Delivery 24/7',
     `🛒 Buy: ${buyUrl}`,
     'ℹ️ Sample demo — fictional user, not a real transaction.',
