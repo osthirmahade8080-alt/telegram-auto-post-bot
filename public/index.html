@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Tools BD — Post Generator</title>
+<link rel="stylesheet" href="/style.css"></head>
+<body>
+<main>
+  <h1>🛍 AI Tools BD<br><small>Telegram Post Generator</small></h1>
+
+  <section id="login" class="card">
+    <label>Admin password</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <button id="loginBtn" class="primary">Login</button>
+    <p id="loginErr" class="err"></p>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card">
+      <h2>1. Daily product list</h2>
+      <textarea id="list" rows="7" placeholder="CapCut Pro 1M - 1.77 USDT&#10;ChatGPT Plus 1M - 3.50 USDT&#10;Canva Pro 1Y - 2.50 USDT"></textarea>
+      <label class="file">📄 Upload .txt <input id="file" type="file" accept=".txt,text/plain" hidden></label>
+      <button id="generate" class="primary">Generate posts</button>
+      <button id="fetchApi" class="primary">🌐 Fetch from store API</button>
+      <p id="genMsg"></p>
+    </section>
+
+    <section class="card" id="previewCard" hidden>
+      <h2>2. Preview <span id="count"></span></h2>
+      <div id="posts"></div>
+      <div class="row">
+        <select id="delayMode">
+        <option value="random" selected>🎲 Random gap: 30s – 5 min</option>
+        <option value="30s">Every 30 seconds</option>
+        <option value="1m">Every 1 minute</option>
+        <option value="5m">Every 5 minutes</option>
+        <option value="instant">All at once</option>
+      </select>
+      <button id="publish" class="primary">🚀 Publish</button>
+        <button id="cancel">❌ Cancel</button>
+      </div>
+      <p id="pubMsg"></p>
+    </section>
+
+    <section class="card">
+      <h2>Channels</h2>
+      <ul id="channels"></ul>
+      <div class="row"><input id="channelId" placeholder="@yourchannel or -1001234567890">
+      <button id="addChannel">Add</button></div>
+      <p class="hint">The bot must be an admin of the channel (with “Post messages” permission).</p>
+    </section>
+
+    <section class="card">
+      <h2>History</h2>
+      <ul id="history"></ul>
+    </section>
+  </div>
+</main>
+<script src="/app.js"></script>
+</body></html>
