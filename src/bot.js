@@ -82,6 +82,13 @@ function startBot(db, tg, config) {
       'Nicher button chaplei kaj hobe.',
     ].join('\n'), { reply_markup: { inline_keyboard: panelRows() } });
   }
+  const hisab = (count, periodHours) => {
+    const perDay = count / (periodHours / 24);
+    const perHour = count / periodHours;
+    const gapMin = (periodHours * 60) / count;
+    const fmt = (n) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '');
+    return `Hisab: dine ${fmt(perDay)}ta, ghontay ${fmt(perHour)}ta, gore ${fmt(gapMin)} minute por por 1ta (random time)`;
+  };
   const backRow = [{ text: '⬅️ Admin Panel', callback_data: 'menu:home' }];
 
   async function handleText(msg) {
@@ -192,7 +199,7 @@ function startBot(db, tg, config) {
       }
       const a = setAuto(db, { enabled: true, count: Number(id), periodHours: Number(mode) });
       const next = new Date(a.nextAt).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' });
-      return reply(chatId, `✅ Auto ON: ${a.count} post / ${a.periodHours} ghonta.\nRandom stock product, random time-e channel-e jabe.\nPorer post: ${next} (BD time)${db.channels(true).length ? '' : '\n⚠️ Channel add nai — age channel add koro, naile post jabe na.'}`,
+      return reply(chatId, `✅ Auto ON: ${a.count} post / ${a.periodHours} ghonta.\n${hisab(a.count, a.periodHours)}\nRandom stock product, random time-e channel-e jabe.\nPorer post: ${next} (BD time)${db.channels(true).length ? '' : '\n⚠️ Channel add nai — age channel add koro, naile post jabe na.'}`,
         { reply_markup: { inline_keyboard: [backRow] } });
     }
     if (action === 'menu') {
@@ -224,6 +231,7 @@ function startBot(db, tg, config) {
             ? `✅ Auto ON: ${a.count} post / ${a.periodHours} ghonta, random product (stock-e ache), random time-e.`
             : '⏸ Auto OFF ache.',
           `Mot auto post geche: ${a.sentTotal} · Porer post: ${next} (BD time)`,
+          ...(a.enabled ? [hisab(a.count, a.periodHours)] : []),
           '',
           'Niche theke select koro, oi onujayi auto jabe. Nijer moto number bosate Open App > Auto Post.',
           'Channel add na thakle post jabe na, setting save thakbe.',
