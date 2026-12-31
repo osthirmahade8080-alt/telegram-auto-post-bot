@@ -23,9 +23,11 @@ function getAuto(db) {
 // Random gap around the average so `count` posts spread over the period
 // at random times (0.5x–1.5x the average gap, at least 10 seconds).
 function randomGapMs(count, periodHours, random = Math.random) {
+  const bdHour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', hour: 'numeric', hour12: false }));
+  const nightFactor = bdHour >= 0 && bdHour < 6 ? 4 : 1; // BD 12am-6am slow, olpo post
   const avg = (periodHours * 3600 * 1000) / Math.max(1, count);
   const factor = Math.min(3, Math.max(0.05, -Math.log(1 - random())));
-  return Math.max(5_000, Math.round(avg * factor));
+  return Math.max(5_000, Math.round(avg * factor * nightFactor));
 }
 
 function setAuto(db, { enabled, count, periodHours, type }) {
