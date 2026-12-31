@@ -57,10 +57,10 @@ function startBot(db, tg, config) {
   // In-bot Admin Panel: /start, /admin, /panel or /menu opens these buttons.
   const appUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://shadhin-auto-post-bot.onrender.com';
   const panelRows = () => [
-    [{ text: '🚀 Open App', web_app: { url: appUrl } }],
-    [{ text: '➕ Channel Add', callback_data: 'menu:addchannel' }, { text: '⏱ Auto Post', callback_data: 'menu:rate' }],
-    [{ text: '📦 Product Post', callback_data: 'menu:fetch' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit' }],
-    [{ text: '👀 Sample Dekho', callback_data: 'menu:sample' }, { text: '🕘 History', callback_data: 'menu:history' }],
+    [{ text: '🚀 Open App', web_app: { url: appUrl }, style: 'success' }],
+    [{ text: '➕ Channel Add', callback_data: 'menu:addchannel', style: 'primary' }, { text: '⏱ Auto Post', callback_data: 'menu:rate', style: 'success' }],
+    [{ text: '📦 Product Post', callback_data: 'menu:fetch', style: 'primary' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit', style: 'success' }],
+    [{ text: '👀 Sample Dekho', callback_data: 'menu:sample', style: 'primary' }, { text: '🕘 History', callback_data: 'menu:history', style: 'danger' }],
   ];
   async function showAdminPanel(chatId) {
     const chans = db.channels(true);
