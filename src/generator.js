@@ -126,7 +126,6 @@ function formatApiPost({ product }, config = {}) {
     '🎉 API Purchase Completed!',
     `📦 Product: ${product}`,
     '⚡ Delivered Instantly',
-    '🤖 @AIToolsBDStoreBot',
     `🛒 Buy: ${buyUrl}`,
     'ℹ️ Demo',
   ].join('\n');
