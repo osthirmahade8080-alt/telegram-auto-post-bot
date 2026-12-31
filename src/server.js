@@ -9,7 +9,7 @@ const { publishDraft } = require('./publisher');
 const { getAuto, setAuto } = require('./auto');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' };
 
 function startServer(db, tg, config) {
   const secret = config.sessionSecret || crypto.randomBytes(32).toString('hex');

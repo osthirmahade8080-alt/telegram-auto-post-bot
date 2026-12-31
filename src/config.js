@@ -32,5 +32,5 @@ module.exports = {
   miniAppUrl: process.env.MINI_APP_URL || 'https://t.me/AIToolsBDStoreBot?startapp',
   // Deposit posts mixed into API fetches: ratio vs purchases (0.33 = 1 per 3).
   depositRatio: Math.max(0, Number(process.env.DEPOSIT_RATIO ?? 0.33)),
-  depositImageUrl: process.env.DEPOSIT_IMAGE_URL || 'https://aitoolsbd-app.osthirshadhin.workers.dev/app/promo/store-logo',
+  depositImageUrl: process.env.DEPOSIT_IMAGE_URL || 'https://shadhin-auto-post-bot.onrender.com/deposit.jpg',
 };

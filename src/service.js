@@ -19,7 +19,7 @@ function createDraftFromProducts(db, config, products, source, { includeDeposits
   const identities = generateIdentities(products.length + (deposits - paired), db.usedUserIds());
   const items = products.map((p, i) => ({
     product: p.name, price: p.price, image: p.image || null, ...identities[i],
-    text: formatPost({ product: p.name, price: p.price, ...identities[i] }, config),
+    text: formatPost({ product: p.name, price: p.price, method: i < paired ? 'Wallet' : undefined, ...identities[i] }, config),
   }));
   const pairs = []; // [depositItem, purchaseItem] with the same identity
   for (let d = 0; d < deposits; d++) {
