@@ -58,8 +58,7 @@ function formatDepositPost({ amount, buyer, userId }, { buyUrl = 'https://t.me/A
 function formatPromoPost({ name, price, stock, discountLabel }, { buyUrl = 'https://t.me/AIToolsBDStoreBot' } = {}) {
   const lines = [
     `🔥 ${name}`,
-    `💰 Price: \( {price} USDT \){discountLabel ? ` (${discountLabel})` : ''}`,
-  ];
+    💰 Price: {price} USDT{discountLabel ? ` (${discountLabel})` : ''}
   if (typeof stock === 'number' && stock > 0) lines.push(`📦 Stock: ${stock} available`);
   lines.push('⚡ Instant Delivery 24/7', `🛒 Buy: ${buyUrl}`);
   return lines.join('\n');
