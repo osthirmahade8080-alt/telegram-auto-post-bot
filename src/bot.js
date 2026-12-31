@@ -90,6 +90,7 @@ function startBot(db, tg, config) {
         [{ text: '➕ Channel Add' }, { text: '⏱ Auto Post' }],
         [{ text: '🛍 Purchase Post' }, { text: '💰 Deposit Post' }],
         [{ text: '👀 Sample Dekho', style: 'primary' }, { text: '🕘 History', style: 'danger' }],
+        [{ text: '🔀 Mix Post' }, { text: '🎉 API Purchase' }],
         [{ text: autoOn ? '⏸ Auto STOP' : '▶️ Auto ON', style: autoOn ? 'danger' : 'success' }],
       ], resize_keyboard: true, is_persistent: true } });
   }
@@ -204,7 +205,7 @@ function startBot(db, tg, config) {
         ? rows.map((d) => `• ${d.created_at} — ${d.post_count} post(s), ${d.status}, sent ${d.sent_count}, failed ${d.failed_count} (${d.id})`).join('\n')
         : 'No history yet.');
     }
-    const menuMap = { '➕ Channel Add': 'addchannel', '⏱ Auto Post': 'rate', '🛍 Purchase Post': 'fetch', '💰 Deposit Post': 'deposit', '👀 Sample Dekho': 'sample', '🕘 History': 'history', '🔀 Mix Post': 'mix', '▶️ Auto ON': 'toggle', '⏸ Auto STOP': 'toggle' };
+    const menuMap = { '➕ Channel Add': 'addchannel', '⏱ Auto Post': 'rate', '🛍 Purchase Post': 'fetch', '💰 Deposit Post': 'deposit', '👀 Sample Dekho': 'sample', '🕘 History': 'history', '🔀 Mix Post': 'mix', '🎉 API Purchase': 'api', '▶️ Auto ON': 'toggle', '⏸ Auto STOP': 'toggle' };
     if (menuMap[text]) return handleCallback({ id: '0', data: `menu:${menuMap[text]}`, message: { chat: { id: chatId } }, from: msg.from });
     if (text.startsWith('/')) return reply(chatId, HELP);
     // Otherwise: treat as a product list.
@@ -324,7 +325,12 @@ function startBot(db, tg, config) {
           [{ text: '💰 Deposit Sample', callback_data: 'menu:sampledeposit', style: 'success' }],
           [{ text: '🛍 Purchase Sample', callback_data: 'menu:samplepurchase', style: 'primary' }],
           [{ text: '🎉 API Purchase Sample', callback_data: 'menu:sampleapi', style: 'success' }],
+          [{ text: '🔀 Mix Sample', callback_data: 'menu:samplemix', style: 'primary' }],
           backRow] } });
+      }
+      if (id === 'samplemix') {
+        const pick = ['sampledeposit', 'samplepurchase', 'sampleapi'][Math.floor(Math.random() * 3)];
+        return handleCallback({ id: '0', data: `menu:${pick}`, message: { chat: { id: chatId } }, from: cb.from });
       }
       if (id === 'sampleapi') {
         try {
