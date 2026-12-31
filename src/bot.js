@@ -56,21 +56,22 @@ function startBot(db, tg, config) {
 
   // In-bot Admin Panel: /start, /admin, /panel or /menu opens these buttons.
   const appUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'https://shadhin-auto-post-bot.onrender.com';
-  const panelRows = () => [
+  const panelRows = (autoOn) => [
     [{ text: '🚀 Open App', web_app: { url: appUrl }, style: 'success' }],
     [{ text: '➕ Channel Add', callback_data: 'menu:addchannel', style: 'primary' }, { text: '⏱ Auto Post', callback_data: 'menu:rate', style: 'success' }],
     [{ text: '🛍 Purchase Post', callback_data: 'menu:fetch', style: 'primary' }, { text: '💰 Deposit Post', callback_data: 'menu:deposit', style: 'success' }],
     [{ text: '👀 Sample Dekho', callback_data: 'menu:sample', style: 'primary' }, { text: '🕘 History', callback_data: 'menu:history', style: 'danger' }],
+    [{ text: autoOn ? '⏸ Auto STOP' : '▶️ Auto ON', callback_data: 'menu:toggle', style: autoOn ? 'danger' : 'success' }],
   ];
   async function showAdminPanel(chatId) {
     const chans = db.channels(true);
     const drafts = db.listDrafts(50);
     const sent = drafts.reduce((n, d) => n + (d.sent_count || 0), 0);
-    let autoLine = '⏸ Auto: OFF';
+    let autoLine = '⏸ Auto: OFF'; let autoOn = false;
     try {
       const { getAuto } = require('./auto');
       const a = getAuto(db);
-      if (a.enabled) autoLine = `▶️ Auto: ON — ${a.count} post / ${a.periodHours} ghonta`;
+      if (a.enabled) { autoOn = true; autoLine = `▶️ Auto: ON (${a.type}) — ${a.count} post / ${a.periodHours} ghonta`; }
     } catch {}
     return reply(chatId, [
       '🛠 Admin Panel',
@@ -80,7 +81,7 @@ function startBot(db, tg, config) {
       `✅ Mot post geche: ${sent}`,
       '',
       'Nicher button chaplei kaj hobe.',
-    ].join('\n'), { reply_markup: { inline_keyboard: panelRows() } });
+    ].join('\n'), { reply_markup: { inline_keyboard: panelRows(autoOn) } });
   }
   const hisab = (count, periodHours) => {
     const perDay = count / (periodHours / 24);
@@ -244,6 +245,15 @@ function startBot(db, tg, config) {
         return reply(chatId, rows.length
           ? rows.map((d) => `• ${d.created_at} — ${d.post_count} post(s), ${d.status}, sent ${d.sent_count}, failed ${d.failed_count}`).join('\n')
           : 'No history yet.', { reply_markup: { inline_keyboard: [backRow] } });
+      }
+      if (id === 'toggle') {
+        const { getAuto, setAuto } = require('./auto');
+        const cur = getAuto(db);
+        const a = setAuto(db, { enabled: !cur.enabled, count: cur.count, periodHours: cur.periodHours, type: cur.type });
+        await reply(chatId, a.enabled
+          ? `▶️ Auto ON (${a.type}): ${a.count} post / ${a.periodHours} ghonta\n${hisab(a.count, a.periodHours)}`
+          : '⏸ Auto STOP kore dilam.', { reply_markup: { inline_keyboard: [backRow] } });
+        return;
       }
       if (id === 'rate') return rateScreen(chatId, 'promo', '⏱ Auto Post — Product Promo');
       if (id === 'fetch') return rateScreen(chatId, 'purchase', '🛍 Purchase Post — koy dine koyta?');
