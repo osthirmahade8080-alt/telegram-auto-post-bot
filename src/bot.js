@@ -309,7 +309,30 @@ function startBot(db, tg, config) {
       if (id === 'rate') return rateScreen(chatId, 'promo', '⏱ Auto Post — Product Promo');
       if (id === 'fetch') return rateScreen(chatId, 'purchase', '🛍 Purchase Post — koy dine koyta?');
       if (id === 'deposit') return rateScreen(chatId, 'deposit', '💰 Deposit Post — koy dine koyta?');
-      if (id === 'mix') return rateScreen(chatId, 'mix', '🔀 Mix Post — Deposit + Purchase mix');
+      if (id === 'mix') {
+        const on = (k) => db.getSetting(k) !== '0';
+        return reply(chatId, '🔀 Mix Post — konta konta jabe select koro, tarpor rate:', { reply_markup: { inline_keyboard: [
+          [{ text: `${on('mix_deposit') ? '✅' : '⏸'} Deposit`, callback_data: 'menu:mixtoggle:mix_deposit', style: on('mix_deposit') ? 'success' : 'danger' },
+           { text: `${on('mix_purchase') ? '✅' : '⏸'} Purchase`, callback_data: 'menu:mixtoggle:mix_purchase', style: on('mix_purchase') ? 'success' : 'danger' },
+           { text: `${on('mix_api') ? '✅' : '⏸'} API Purchase`, callback_data: 'menu:mixtoggle:mix_api', style: on('mix_api') ? 'success' : 'danger' }],
+          [{ text: `API koyta: ${db.getSetting('mix_api_pct') || 25}%`, callback_data: 'menu:mixapi', style: 'primary' }],
+          [{ text: '⏱ Rate Select Koro', callback_data: 'menu:mixrate', style: 'primary' }],
+          backRow] } });
+      }
+      if (id === 'mixtoggle') {
+        db.setSetting(mode, db.getSetting(mode) === '0' ? '1' : '0');
+        return handleCallback({ id: '0', data: 'menu:mix', message: { chat: { id: chatId } }, from: cb.from });
+      }
+      if (id === 'mixapi') {
+        return reply(chatId, '🎉 API Purchase koyta jabe select koro:', { reply_markup: { inline_keyboard: [
+          [10, 25, 50, 75].map((n) => ({ text: `${n}%`, callback_data: `menu:mixapipct:${n}`, style: 'success' })),
+          [{ text: '⬅️ Mix', callback_data: 'menu:mix' }]] } });
+      }
+      if (id === 'mixapipct') {
+        db.setSetting('mix_api_pct', mode);
+        return handleCallback({ id: '0', data: 'menu:mix', message: { chat: { id: chatId } }, from: cb.from });
+      }
+      if (id === 'mixrate') return rateScreen(chatId, 'mix', '🔀 Mix Post — koy dine koyta?');
       if (id === 'api') return rateScreen(chatId, 'api', '🎉 API Purchase Post — koy dine koyta?');
       if (id === 'fetchx') {
         try {

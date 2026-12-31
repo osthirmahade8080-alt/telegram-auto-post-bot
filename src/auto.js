@@ -69,15 +69,15 @@ function startAutoScheduler(db, tg, config) {
         db.setSetting('pending_purchase', '');
         item = { product: p.name, price: p.price, image: p.image || null, ...pending.identity,
           text: formatPost({ product: p.name, price: p.price, method: 'Wallet', ...pending.identity }, config) };
-      } else if (auto.type === 'deposit' || (auto.type === 'mix' && Math.random() < 0.4)) {
+      } else if (auto.type === 'deposit' || (auto.type === 'mix' && db.getSetting('mix_deposit') !== '0' && Math.random() < 0.4)) {
         const [identity] = generateIdentities(1, db.usedUserIds()); depositIdentity = identity;
         const amount = randomDepositAmount();
         item = { product: 'Deposit', price: amount, image: config.depositImageUrl || null, ...identity,
           text: formatDepositPost({ amount, ...identity }, config) };
-      } else if (auto.type === 'api' || (auto.type === 'mix' && Math.random() < 0.35)) {
+      } else if (auto.type === 'api' || (auto.type === 'mix' && db.getSetting('mix_api') !== '0' && Math.random() < (Number(db.getSetting('mix_api_pct') || 25) / 100))) {
         item = { product: p.name, price: p.price, image: p.image || null, buyer: '', userId: '',
           text: formatApiPost({ product: p.name }, config) };
-      } else if (auto.type === 'purchase' || auto.type === 'mix') {
+      } else if (auto.type === 'purchase' || (auto.type === 'mix' && db.getSetting('mix_purchase') !== '0')) {
         const [identity] = generateIdentities(1, db.usedUserIds());
         item = { product: p.name, price: p.price, image: p.image || null, ...identity,
           text: formatPost({ product: p.name, price: p.price, ...identity }, config) };
