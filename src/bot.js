@@ -1,0 +1,197 @@
+'use strict';
+const { createDraftFromText, createDraftFromProducts, createDepositDraft } = require('./service');
+const { fetchProducts } = require('./productsApi');
+const { publishDraft, resolveDelay } = require('./publisher');
+const { sleep } = require('./telegram');
+
+const HELP = [
+  '🤖 AI Tools BD — Post Generator (admin only)',
+  '',
+  'Send a product list (text or .txt file), one per line:',
+  'CapCut Pro 1M - 1.77 USDT',
+  'ChatGPT Plus 1M - 3.50 USDT',
+  '',
+  'Commands:',
+  '/channels — list channels',
+  '/addchannel @name or -100… — add channel (bot must be channel admin)',
+  '/removechannel @name or -100…',
+  '/fetch — store API products + random deposits, preview',
+  '/deposit 10 — only deposit posts (random)',
+  '/history — recent drafts',
+  '/cancel — cancel current edit',
+].join('\n');
+
+function startBot(db, tg, config) {
+  const isAdmin = (id) => config.adminIds.has(String(id));
+  const reply = (chatId, text, extra) => tg.sendMessage(chatId, text, extra).catch((e) => console.error('reply failed:', e.message));
+
+
+  // Publish buttons: random gap by default, or a fixed gap.
+  const publishRows = (draft) => [
+    [{ text: `🚀 Publish — random ${config.delayMinSeconds ?? 30}s–${config.delayMaxSeconds ?? 300}s`, callback_data: `publish:${draft.id}:random` }],
+    [{ text: '30s por por', callback_data: `publish:${draft.id}:30s` },
+     { text: '1 min por por', callback_data: `publish:${draft.id}:1m` },
+     { text: '5 min por por', callback_data: `publish:${draft.id}:5m` }],
+    [{ text: '❌ Cancel', callback_data: `cancel:${draft.id}` }],
+  ];
+
+  async function showPreview(chatId, draft, skipped = []) {
+    await reply(chatId, `✅ ${draft.posts.length} product(s) detected. Preview:` +
+      (skipped.length ? `\n⚠️ Skipped ${skipped.length} line(s): ${skipped.slice(0, 5).join(' | ')}` : ''));
+    for (const post of draft.posts) {
+      if (post.image_url) await tg.sendPhoto(chatId, post.image_url, post.text).catch(() => reply(chatId, post.text));
+      else await reply(chatId, post.text);
+      await sleep(150);
+    }
+    const editRows = [];
+    for (let i = 0; i < draft.posts.length; i += 4) {
+      editRows.push(draft.posts.slice(i, i + 4).map((p) => ({ text: `✏️ Edit ${p.idx + 1}`, callback_data: `edit:${p.id}` })));
+    }
+    const chans = db.channels(true).map((c) => c.title ? `${c.title} (${c.id})` : c.id).join(', ') || '⚠️ none configured';
+    await reply(chatId, `Publish ${draft.posts.length} post(s) to: ${chans}`, {
+      reply_markup: { inline_keyboard: [...publishRows(draft), ...editRows] },
+    });
+  }
+
+  async function handleText(msg) {
+    const chatId = msg.chat.id, text = (msg.text || '').trim();
+    const state = db.adminState(msg.from.id);
+    if (state?.mode === 'edit' && !text.startsWith('/')) {
+      db.updatePostText(state.post_id, msg.text);
+      db.clearAdminState(msg.from.id);
+      await reply(chatId, '✏️ Post updated:');
+      await reply(chatId, msg.text);
+      const draft = db.getDraft(state.draft_id);
+      if (draft && draft.status === 'draft') await showPreviewButtonsOnly(chatId, draft);
+      return;
+    }
+    if (text === '/start' || text === '/help') return reply(chatId, HELP);
+    if (text === '/cancel') { db.clearAdminState(msg.from.id); return reply(chatId, 'Cancelled.'); }
+    if (text === '/channels') {
+      const rows = db.channels();
+      return reply(chatId, rows.length ? rows.map((c) => `• ${c.title || ''} ${c.id}${c.enabled ? '' : ' (disabled)'}`).join('\n') : 'No channels yet. /addchannel @yourchannel');
+    }
+    if (text.startsWith('/addchannel')) {
+      const id = text.split(/\s+/)[1];
+      if (!id) return reply(chatId, 'Usage: /addchannel @yourchannel  (bot must be an admin of the channel)');
+      try {
+        const chat = await tg.call('getChat', { chat_id: id });
+        if (!['channel', 'supergroup'].includes(chat.type)) return reply(chatId, `⚠️ ${id} is a ${chat.type}, not a channel.`);
+        db.addChannel(chat.id, chat.title || chat.username || '');
+        return reply(chatId, `✅ Channel added: ${chat.title || ''} (${chat.id})`);
+      } catch (e) { return reply(chatId, `❌ Could not add ${id}: ${e.message}\nMake sure the bot is an admin of that channel.`); }
+    }
+    if (text.startsWith('/removechannel')) {
+      const id = text.split(/\s+/)[1];
+      const byTitle = db.channels().find((c) => c.id === id || `@${c.title}` === id);
+      const removed = db.removeChannel(byTitle ? byTitle.id : id);
+      return reply(chatId, removed ? `🗑 Removed ${id}` : `Not found: ${id}`);
+    }
+    if (text === '/fetch' || text === '/products') {
+      try {
+        await reply(chatId, '⏳ Fetching products from store API…');
+        const products = await fetchProducts(config);
+        const { draft } = createDraftFromProducts(db, config, products, 'store-api', { includeDeposits: true });
+        await showPreview(chatId, draft);
+      } catch (e) { await reply(chatId, `❌ ${e.message}`); }
+      return;
+    }
+    if (text.startsWith('/deposit')) {
+      const n = Math.min(100, Math.max(1, Number(text.split(/\s+/)[1]) || 10));
+      const { draft } = createDepositDraft(db, config, n);
+      await showPreview(chatId, draft);
+      return;
+    }
+    if (text === '/history') {
+      const rows = db.listDrafts(10);
+      return reply(chatId, rows.length
+        ? rows.map((d) => `• ${d.created_at} — ${d.post_count} post(s), ${d.status}, sent ${d.sent_count}, failed ${d.failed_count} (${d.id})`).join('\n')
+        : 'No history yet.');
+    }
+    if (text.startsWith('/')) return reply(chatId, HELP);
+    // Otherwise: treat as a product list.
+    try {
+      const { draft, skipped } = createDraftFromText(db, config, msg.text, 'telegram');
+      await showPreview(chatId, draft, skipped);
+    } catch (e) { await reply(chatId, `❌ ${e.message}`); }
+  }
+
+  async function showPreviewButtonsOnly(chatId, draft) {
+    await reply(chatId, `Ready: ${draft.posts.length} post(s).`, {
+      reply_markup: { inline_keyboard: publishRows(draft) },
+    });
+  }
+
+  async function handleDocument(msg) {
+    const doc = msg.document;
+    if (!/\.txt$/i.test(doc.file_name || '') && doc.mime_type !== 'text/plain') {
+      return reply(msg.chat.id, 'Please send a .txt file or paste the list as text.');
+    }
+    try {
+      const text = await tg.downloadTextFile(doc.file_id);
+      const { draft, skipped } = createDraftFromText(db, config, text, 'telegram-file');
+      await showPreview(msg.chat.id, draft, skipped);
+    } catch (e) { await reply(msg.chat.id, `❌ ${e.message}`); }
+  }
+
+  async function handleCallback(cb) {
+    const chatId = cb.message.chat.id;
+    const [action, id, mode] = (cb.data || '').split(':');
+    const ack = (text) => tg.call('answerCallbackQuery', { callback_query_id: cb.id, text }).catch(() => {});
+    if (action === 'cancel') {
+      const d = db.getDraft(id);
+      if (d && d.status === 'draft') db.setDraftStatus(id, 'cancelled');
+      await ack('Cancelled'); return reply(chatId, '❌ Draft cancelled. Nothing published.');
+    }
+    if (action === 'edit') {
+      const draft = db.listDrafts(50).map((d) => db.getDraft(d.id)).find((d) => d?.posts.some((p) => p.id === id));
+      if (!draft || draft.status !== 'draft') { await ack('Not editable'); return; }
+      db.setAdminState(cb.from.id, 'edit', draft.id, id);
+      await ack('Send the new post text');
+      return reply(chatId, '✏️ Send the full replacement text for this post (or /cancel).');
+    }
+    if (action === 'publish') {
+      await ack('Publishing started…');
+      const label = resolveDelay(mode, config).label;
+      await reply(chatId, `🚀 Publishing started — posts will go ${label}, not all at once. I will message you when done.`);
+      // Background: gaps can take minutes; keep the bot responsive.
+      publishDraft(db, tg, id, { mode, config }).then((r) => {
+        if (r.alreadyPublished) return reply(chatId, 'ℹ️ Already published — nothing sent again.');
+        return reply(chatId, `Done: ✅ sent ${r.sent}, ❌ failed ${r.failed}${r.skipped ? `, ⏭ already sent ${r.skipped}` : ''} (status: ${r.status})` +
+          (r.errors.length ? `\nErrors:\n${[...new Set(r.errors)].slice(0, 5).join('\n')}` : '') +
+          (r.failed ? '\nTap Publish again to retry only the failed ones.' : ''));
+      }).catch((e) => reply(chatId, `❌ ${e.message}`));
+      return;
+    }
+  }
+
+  let offset = Number(db.getSetting('tg_offset') || 0);
+  (async () => {
+    console.log('Telegram bot polling started.');
+    for (;;) {
+      try {
+        const updates = await tg.call('getUpdates', { offset, timeout: 30, allowed_updates: ['message', 'callback_query'] });
+        for (const u of updates) {
+          offset = u.update_id + 1; db.setSetting('tg_offset', offset);
+          try {
+            if (u.callback_query) {
+              if (isAdmin(u.callback_query.from.id)) await handleCallback(u.callback_query);
+              else await tg.call('answerCallbackQuery', { callback_query_id: u.callback_query.id, text: 'Admin only.' }).catch(() => {});
+            } else if (u.message) {
+              if (!isAdmin(u.message.from?.id)) {
+                if (u.message.chat.type === 'private') await reply(u.message.chat.id, '⛔ Admin only.');
+                continue;
+              }
+              if (u.message.document) await handleDocument(u.message);
+              else if (u.message.text) await handleText(u.message);
+            }
+          } catch (e) { console.error('update failed:', e.message); }
+        }
+      } catch (e) {
+        console.error('polling error:', e.message);
+        await sleep(e.code === 409 ? 10000 : 3000); // 409 = another instance polling
+      }
+    }
+  })();
+}
+module.exports = { startBot };
