@@ -9,13 +9,13 @@ const { publishDraft } = require('./publisher');
 //   auto_last_product, auto_sent_total, auto_last_sent_at
 function getAuto(db) {
   return {
-    enabled: db.getSetting('auto_enabled') === '1',
+    enabled: db.getSetting('auto_enabled') !== '0',
     count: Number(db.getSetting('auto_count') || 48),
     periodHours: Number(db.getSetting('auto_period_hours') || 24),
     nextAt: Number(db.getSetting('auto_next_at') || 0),
     lastProduct: db.getSetting('auto_last_product') || '',
     sentTotal: Number(db.getSetting('auto_sent_total') || 0),
-    type: db.getSetting('auto_type') || 'promo',
+    type: db.getSetting('auto_type') || 'mix',
     startedAt: Number(db.getSetting('auto_started_at') || 0),
     lastSentAt: Number(db.getSetting('auto_last_sent_at') || 0),
   };
