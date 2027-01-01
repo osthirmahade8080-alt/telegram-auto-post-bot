@@ -90,7 +90,7 @@ function startAutoScheduler(db, tg, config) {
       db.setSetting('auto_last_product', p.name);
       db.setSetting('auto_sent_total', auto.sentTotal + (r.sent > 0 ? 1 : 0));
       db.setSetting('auto_last_sent_at', Date.now());
-      if (depositIdentity && r.sent > 0) {
+      if (depositIdentity && r.sent > 0 && Math.random() < 0.3) {
         const delay = (60 + Math.random() * 240) * 1000;
         db.setSetting('pending_purchase', JSON.stringify({ identity: depositIdentity, at: Date.now() + delay }));
       }
