@@ -69,7 +69,7 @@ function startAutoScheduler(db, tg, config) {
         db.setSetting('pending_purchase', '');
         item = { product: p.name, price: p.price, image: p.image || null, ...pending.identity,
           text: formatPost({ product: p.name, price: p.price, method: 'Wallet', ...pending.identity }, config) };
-      } else if (auto.type === 'deposit' || (auto.type === 'mix' && db.getSetting('mix_deposit') !== '0' && Math.random() < 0.4)) {
+      } else if (auto.type === 'deposit' || (auto.type === 'mix' && db.getSetting('mix_deposit') !== '0' && Math.random() < 0.15)) {
         const [identity] = generateIdentities(1, db.usedUserIds()); depositIdentity = identity;
         const amount = randomDepositAmount();
         item = { product: 'Deposit', price: amount, image: config.depositImageUrl || null, ...identity,
